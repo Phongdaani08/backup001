@@ -1,43 +1,39 @@
 import { NextResponse } from 'next/server'
-import { getSession, setSessionCookie } from '@/lib/auth/session'
 
-/**
- * Endpoint to retrieve the active session's user profile details.
- * Safe to call from client-side components to check authentication state.
- * Automatically performs session extension if it is close to expiry.
- */
+const BACKEND_URL = process.env.FASTAPI_CORE_URL ?? 'http://localhost:8000'
+
 export async function GET(request: Request) {
-  const session = getSession(request)
+  try {
+    const cookieHeader = request.headers.get('cookie') || ''
 
-  if (!session) {
-    return NextResponse.json({ authenticated: false }, { status: 401 })
-  }
-
-  const now = Date.now()
-  // Extend session if it expires in less than 5 minutes (300000 ms)
-  const isExpiringSoon = session.expiresAt - now < 300000
-
-  if (isExpiringSoon) {
-    // Construct updated session data by extending expiresAt by 30 minutes
-    const updatedSessionData = {
-      ...session,
-      expiresAt: Date.now() + 30 * 60 * 1000 // 30 minutes
-    }
-
-    const response = NextResponse.json({
-      authenticated: true,
-      user: session.user
+    // Call Rust backend to get the active session details
+    const response = await fetch(`${BACKEND_URL}/api/auth/session`, {
+      method: 'GET',
+      headers: {
+        'Cookie': cookieHeader
+      }
     })
 
-    // Update secure encrypted HttpOnly cookie
-    setSessionCookie(response, updatedSessionData)
-    return response
+    const data = await response.json()
+
+    if (!response.ok) {
+      return NextResponse.json({ authenticated: false }, { status: 401 })
+    }
+
+    const nextResponse = NextResponse.json({
+      authenticated: data.authenticated,
+      user: data.user
+    })
+
+    // Forward Set-Cookie header if the backend extended the session
+    const setCookie = response.headers.get('set-cookie')
+    if (setCookie) {
+      nextResponse.headers.set('set-cookie', setCookie)
+    }
+
+    return nextResponse
+  } catch (error) {
+    console.error('Session retrieval error:', error)
+    return NextResponse.json({ authenticated: false }, { status: 401 })
   }
-
-  return NextResponse.json({
-    authenticated: true,
-    user: session.user
-  })
 }
-
-

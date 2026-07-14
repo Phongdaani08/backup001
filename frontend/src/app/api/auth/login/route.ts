@@ -1,20 +1,12 @@
 import { NextResponse } from 'next/server'
-import { validateCredentials, hasErrors } from '@/lib/auth/validation'
-import { setSessionCookie } from '@/lib/auth/session'
-import {
-  authenticateWithCredentials,
-  AuthenticationError,
-} from '@/lib/auth/auth'
 import type { Credentials, LoginResult } from '@/lib/auth/types'
 
-// รับ Request
-// ประมวลผล
-// ส่ง Response กลับ
+const BACKEND_URL = process.env.FASTAPI_CORE_URL ?? 'http://localhost:8000'
+
 export async function POST(request: Request) {
   let body: Partial<Credentials>
 
   try {
-    // รับข้อมูล JSON จาก Frontend เช่น อีเมล พาสเวิส
     body = (await request.json()) as Partial<Credentials>
   } catch {
     return NextResponse.json<LoginResult>(
@@ -22,72 +14,62 @@ export async function POST(request: Request) {
       { status: 400 },
     )
   }
-// ตีความข้อมูลที่ได้จาก Frontend ตัดช่องว่าง
+
   const credentials: Credentials = {
     email: body.email?.trim() ?? '',
     password: body.password ?? '',
   }
-// ตรวจสอบข้อมูล เรียกฟังชั่น validateCredentials
-  if (hasErrors(validateCredentials(credentials))) {
+
+  if (!credentials.email || !credentials.password) {
     return NextResponse.json<LoginResult>(
-      {
-        ok: false,
-        code: 'INVALID_CREDENTIALS',
-        message: 'Username or password is not valid',
-      },
+      { ok: false, code: 'INVALID_CREDENTIALS', message: 'Email and password are required' },
       { status: 400 },
     )
   }
-// อ่านข้อมูลไว้ส่งไป auditlog
+
   try {
-    const ipAddress = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip')
-    const userAgent = request.headers.get('user-agent')
-// ตรวจสอบกับ Database
-    const user = await authenticateWithCredentials(
-      credentials.email,
-      credentials.password,
-      ipAddress,
-      userAgent,
-    )
-// สร้าง Session
-    const sessionData = {
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        roles: user.roles,
+    const ipAddress = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '127.0.0.1'
+    const userAgent = request.headers.get('user-agent') || ''
+
+    const response = await fetch(`${BACKEND_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forwarded-For': ipAddress,
+        'User-Agent': userAgent
       },
-      accessToken: 'local-session-token',
-      refreshToken: 'local-refresh-token',
-      idToken: 'local-id-token',
-      expiresAt: Date.now() + 30 * 60 * 1000,
-    }
+      body: JSON.stringify(credentials)
+    })
 
-    const response = NextResponse.json<LoginResult>({ ok: true }, { status: 200 })
-    // สร้าง Cookie
-    setSessionCookie(response, sessionData)
+    const data = await response.json()
 
-    return response
-  } catch (error) {
-    if (error instanceof AuthenticationError) {
-      const isForbidden = error.code === 'LOCKED' || error.code === 'DISABLED'
+    if (!response.ok) {
+      const isForbidden = response.status === 403
       return NextResponse.json<LoginResult>(
         {
           ok: false,
           code: isForbidden ? 'ACCESS_DENIED' : 'INVALID_CREDENTIALS',
-          message: error.message,
+          message: data.message || 'Authentication failed',
         },
-        { status: isForbidden ? 403 : 401 },
+        { status: response.status },
       )
     }
 
+    // Proxy/Forward Set-Cookie headers
+    const nextResponse = NextResponse.json<LoginResult>({ ok: true, user: data.user }, { status: 200 })
+    const setCookieHeader = response.headers.get('set-cookie')
+    if (setCookieHeader) {
+      nextResponse.headers.set('set-cookie', setCookieHeader)
+    }
+
+    return nextResponse
+  } catch (error: any) {
     console.error('Authentication error:', error)
     return NextResponse.json<LoginResult>(
       {
         ok: false,
         code: 'UNKNOWN',
-        message:
-          'Unable to connect to the database. Please check DATABASE_URL and ensure PostgreSQL is running.',
+        message: 'Unable to connect to the authentication service.',
       },
       { status: 500 },
     )

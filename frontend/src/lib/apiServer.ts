@@ -54,6 +54,8 @@ function buildAuthHeaders(
     'Content-Type': 'application/json',
     'Authorization': `Bearer ${ctx.accessToken}`,
     'X-Workspace-Id': ctx.workspaceId,
+    'X-User-Email': ctx.userEmail,
+    'X-User-Roles': ctx.userRoles.join(','),
     [BFF_SOURCE_HEADER]: BFF_SOURCE_VALUE,
     ...extra,
   }

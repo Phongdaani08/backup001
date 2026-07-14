@@ -75,9 +75,11 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
  * Follows Absolute Zero Hardcoded (Rule #3) - config from environment
  * Follows Defend Against Crashes (Rule #6) - handles all edge cases
  */
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown'
+
+  console.log(`[Middleware Debug] Request: ${request.method} ${pathname}, Raw Cookie: ${request.headers.get('cookie') || 'none'}`)
 
   // Create response with security headers
   const response = NextResponse.next()
@@ -109,7 +111,8 @@ export async function proxy(request: NextRequest) {
   }
 
   // Validate the app's encrypted session cookie for protected routes.
-  const session = getSession(request)
+  const session = await getSession(request)
+  console.log(`[Middleware Debug] Pathname: ${pathname}, Session decrypted successfully: ${!!session}, User email: ${session?.user?.email || 'none'}`)
 
   if (!session || !session.user) {
     console.log(`[Middleware] No valid session, redirecting to /login from ${pathname}`)

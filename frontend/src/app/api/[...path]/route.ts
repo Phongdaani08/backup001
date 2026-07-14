@@ -96,7 +96,7 @@ async function proxyHandler(
   const method = req.method.toUpperCase()
 
   // 1. Authenticate — read encrypted session cookie
-  const session = getSession(req)
+  const session = await getSession(req)
   if (!session || !session.accessToken) {
     return unauthorizedResponse()
   }
