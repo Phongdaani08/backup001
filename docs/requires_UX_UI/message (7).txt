@@ -1,0 +1,131 @@
+Requirements Baseline ล่าสุด
+1. ภาพรวมผลิตภัณฑ์
+GenBI เป็น Internal Web Application สำหรับ Conversational Analytics  
+ผู้ใช้ถามคำถามด้วยภาษาไทยหรือภาษาอังกฤษ  
+ระบบแปลงคำถามเป็น SQL  
+ระบบรัน SQL กับแหล่งข้อมูลที่ได้รับอนุญาต  
+ผลลัพธ์ถูกแปลงเป็น Table, KPI, Chart และ Dashboard  
+รองรับคำถามต่อเนื่องโดยใช้ Conversation Context  
+ต้องแสดง SQL ที่นำไปดำเนินการจริงให้ผู้ใช้ตรวจสอบได้
+2. ผู้ใช้และ Permission
+ผู้ใช้ต้อง Login ก่อนใช้ Chat และ Query Function  
+Administrator เป็นผู้สร้างบัญชี User  
+ไม่มี Open Self-registration  
+Administrator กำหนด Initial Workspace Owner  
+Owner เพิ่ม User ที่มีบัญชีแล้วเข้า Workspace หรือ Dashboard  
+Owner กำหนด Editor หรือ Viewer Permission  
+Owner ไม่สามารถให้สิทธิ์ Administrator  
+Editor สามารถแก้ไข Dashboard ตาม Permission ที่ได้รับ  
+Viewer สามารถดู Dashboard และดำเนินการที่ได้รับอนุญาต  
+Public Viewer ดูได้เฉพาะ Dashboard ที่แชร์และไม่สามารถสร้าง Query ใหม่  
+Permission ต้องบังคับใช้ทั้งใน UI, API, Retrieval และ Query Execution
+3. Administrator
+Administrator สร้างและบริหาร User  
+Administrator กำหนด Initial Owner  
+Administrator บริหาร Datasource Configuration  
+Administrator ลงทะเบียนและเปิดใช้ Local LLM  
+Administrator ลงทะเบียน External AI Provider  
+Administrator กำหนด Model และ Provider Allowlist  
+Administrator Monitor การใช้งานของ User  
+ระบบต้องมี Audit Log สำหรับกิจกรรมสำคัญ  
+Administrator Monitoring ต้องไม่ข้าม Data Access Policy  
+ขอบเขตการดู Prompt, SQL และ Result Content ยังต้องกำหนด
+4. แหล่งข้อมูล
+องค์กรมี Data Warehouse อยู่แล้ว  
+GenBI ไม่ต้องสร้างหรือบริหาร Data Warehouse  
+GenBI เชื่อม Data Warehouse แบบ Read-only  
+GenBI เชื่อม PostgreSQL Datasource แบบ Read-only  
+Data Warehouse และ PostgreSQL เชื่อมผ่าน Datasource Adapter  
+Connector ต้องรองรับ Connection Test, Schema Introspection และ Query Execution  
+Datasource PostgreSQL ต้องแยกจาก Application PostgreSQL  
+Application PostgreSQL ใช้เก็บข้อมูลภายในของ GenBI  
+GenBI ไม่แก้ไขหรือลบข้อมูลใน Datasource
+5. Knowledge Ingestion และ Agentic RAG
+GenBI มี Internal Knowledge Ingestion Pipeline  
+Pipeline รองรับ Schema, Metadata, Business Glossary, Metric, Join, Verified SQL และเอกสาร  
+Pipeline รองรับ Parse, Normalize, Chunk, Embed, Index, Update, Delete และ Re-index  
+ต้องรองรับ Schema Version และ Schema Drift  
+ใช้ Dense และ Sparse Retrieval  
+รองรับ Metadata Filtering, Rank Fusion และ Reranking  
+ใช้ Vector Database สำหรับข้อมูลความรู้  
+ไม่ควรนำ Transaction Data หรือ PII ทั้งหมดเข้า Vector Database โดยอัตโนมัติ  
+Agentic RAG ต้องสร้าง Context ที่เหมาะสมสำหรับ Text-to-SQL
+6. Local LLM
+รองรับ Local LLM หลายโมเดล  
+Administrator ลงทะเบียน เปิดใช้ และปิดใช้โมเดลได้  
+ผู้ใช้เลือกได้เฉพาะโมเดลที่ได้รับอนุญาต  
+สามารถกำหนด Default Model ได้  
+Local Model ต้องผ่าน Compatibility และ Evaluation ก่อนใช้จริง  
+Local LLM ทำงานภายใต้ข้อจำกัด CPU, RAM และ Disk  
+Infrastructure ปัจจุบันไม่มี GPU
+7. External AI Provider
+รองรับ External AI Provider ได้หลายราย  
+ไม่จำกัดเฉพาะ OpenAI, Gemini หรือ Anthropic Claude  
+Provider เชื่อมผ่าน LLM Provider Adapter  
+Provider ที่ใช้ Protocol ร่วมกันสามารถใช้ Generic Adapter  
+Provider ที่มี API เฉพาะต้องมี Provider-specific Adapter  
+Adapter ต้องแปลง Request, Response, Error และ Structured Output เป็น Contract กลาง  
+การเพิ่ม Provider ต้องไม่ทำให้ต้องแก้ Core Agent Workflow
+8. BYOK และค่า API
+External Provider ใช้ Bring Your Own API Key  
+ผู้ใช้หรือองค์กรจัดเตรียม Credential เอง  
+Provider เรียกเก็บค่าบริการจากเจ้าของ Credential โดยตรง  
+GenBI ไม่จ่าย ไม่สำรองจ่าย และไม่เรียกเก็บเงินแทน Provider  
+GenBI ไม่จำหน่าย Token  
+GenBI ทำหน้าที่จัดเตรียม Adapter และเชื่อมต่อ API  
+Credential ต้องจัดเก็บแบบเข้ารหัส  
+Credential ต้องไม่ปรากฏใน Log หรือ Error Message  
+ระบบสามารถบันทึก Usage Metadata ให้เจ้าของ Credential ตรวจสอบ  
+ห้ามส่งข้อมูลไป External Provider หากไม่ผ่านนโยบายองค์กร  
+ห้าม Automatic Fallback ไป External Provider โดยไม่ได้รับอนุญาต
+9. Text-to-SQL
+SQL ต้องสร้างตาม Dialect ของ Datasource  
+SQL Generation ต้องใช้ Schema และ Semantic Context  
+รองรับ Clarification เมื่อคำถามกำกวม  
+รองรับ SQL Repair จาก Database Error  
+Retry ต้องมีจำนวนรอบสูงสุด  
+LLM Output ต้องเป็น Structured Output ที่ตรวจสอบได้  
+ระบบต้องบันทึก Model, Provider และ Prompt Version ที่ใช้
+10. SQL Safety
+SQL ต้องถูก Parse เป็น AST  
+อนุญาตเฉพาะ Read Operation  
+ปฏิเสธ INSERT, UPDATE, DELETE, DROP, ALTER, CREATE และ TRUNCATE  
+บังคับ Schema, Table และ Column Allowlist  
+บังคับ Permission ก่อน Retrieval และ Query Execution  
+ใช้ Read-only Database Credential  
+บังคับ Row Limit โดยค่าเริ่มต้นสูงสุด 50,000 แถว  
+บังคับ Query Timeout โดยค่าเริ่มต้น 15 วินาที  
+รองรับ PII Masking หรือ Redaction  
+Query ที่มีความเสี่ยงสูงควรผ่าน Complexity หรือ Cost Check
+11. Dashboard
+ระบบวิเคราะห์ Data Type, Dimension, Measure และ Cardinality  
+ระบบเลือก Chart Type จากลักษณะผลลัพธ์  
+รองรับ Table, KPI, Line, Bar, Pie, Area และ Scatter  
+DashboardSpec ต้องผ่าน Deterministic Validation  
+ผู้ใช้ดู Raw Data คู่กับ Chart ได้  
+รองรับ CSV Export ตาม Permission  
+ผู้ใช้ Pin Chart ไปยัง Dashboard ได้  
+รองรับ Dashboard Layout และ Filter  
+Dashboard มี URL เฉพาะ  
+รองรับ Permission-based Sharing  
+รองรับ Public Link ตามนโยบายองค์กร  
+Public Link เป็น Read-only และสร้าง Query ใหม่ไม่ได้  
+Owner สามารถเพิกถอน Share Link ได้
+12. Refresh และ Cache
+Realtime ของ GenBI หมายถึง Near-realtime  
+Query Result สามารถ Cache ใน Redis  
+Cache TTL เริ่มต้น 60 วินาทีและปรับได้  
+Dashboard Refresh เริ่มต้นทุก 5 นาทีและปรับได้  
+รองรับ Manual Refresh  
+รองรับ WebSocket และ Polling Fallback  
+Conversation History แบบถาวรต้องเก็บใน PostgreSQL
+13. Monitoring และ Evaluation
+Administrator ดู Login, Last Active และ Usage Metadata ได้  
+Monitor Model, Provider, Query Count, Status, Error และ Latency  
+Monitor Dashboard Creation, Sharing และ Export Event  
+บันทึก Validation Failure และ Repair Attempt  
+มี Golden Evaluation Dataset ที่ Data Analyst ตรวจสอบแล้ว  
+Evaluation Dataset ใช้สำหรับ Test ไม่ใช่ Fine-tuning  
+วัด Execution Accuracy, Valid SQL Rate และ Chart Accuracy  
+การเปลี่ยน Model, Prompt, Retrieval หรือ Workflow ต้องผ่าน Regression Test  
+Log และ Trace ต้องมี Retention และ Redaction Policy

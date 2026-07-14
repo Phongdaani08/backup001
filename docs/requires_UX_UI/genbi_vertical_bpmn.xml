@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <!--
+    File: genbi_vertical_bpmn.xml
+    Description: Vertical-layout GenBI Text-to-SQL agentic workflow (swimlanes stacked vertically).
+    Generated/Updated by: GitHub Copilot (assistant)
+    Updated: 2026-07-07
+    Notes: Edges are parented to pool1 for consistent z-order and resizing. Review routing in diagrams.net if you adjust lane sizes.
+  -->
+  <diagram name="GenBI_Text_to_SQL_Vertical_Journey" id="genbi-flow-vertical-001">
+    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- Pool: Vertical Swimlanes (Stacked horizontally side-by-side) -->
+        <mxCell id="pool1" value="GenBI: Text-to-SQL Vertical Agentic Workflow" style="swimlane;html=1;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=30;horizontalStack=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="960" height="920" as="geometry" />
+        </mxCell>
+        
+        <!-- Lane 1: User -->
+        <mxCell id="lane1" value="User" style="swimlane;html=1;startSize=30;horizontal=1;" vertex="1" parent="pool1">
+          <mxGeometry x="30" y="0" width="220" height="920" as="geometry" />
+        </mxCell>
+        <mxCell id="start" value="พิมพ์คำถาม&#10;(Prompt)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="lane1">
+          <mxGeometry x="70" y="60" width="80" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="viewChart" value="ดู Dashboard /&#10;Pin Chart" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="lane1">
+          <mxGeometry x="60" y="820" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="endEvent" value="End" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f4cccc;strokeColor=#b85450;" vertex="1" parent="lane1">
+          <mxGeometry x="80" y="890" width="50" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 2: Next.js (Frontend / BFF) -->
+        <mxCell id="lane2" value="Next.js Frontend &amp; BFF" style="swimlane;html=1;startSize=30;horizontal=1;" vertex="1" parent="pool1">
+          <mxGeometry x="250" y="0" width="220" height="920" as="geometry" />
+        </mxCell>
+        <mxCell id="checkAuth" value="Check Auth &amp;&#10;Workspace Perm." style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="lane2">
+          <mxGeometry x="55" y="130" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="errorUI" value="Show Error to User&#10;(UI Notification)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8d7da;strokeColor=#b02a37;" vertex="1" parent="lane2">
+          <mxGeometry x="55" y="220" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="renderChart" value="Chart Selector &amp;&#10;Render UI" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="lane2">
+          <mxGeometry x="60" y="740" width="100" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 3: AI Core (LangGraph / FastAPI) -->
+        <mxCell id="lane3" value="AI Core Service&#10;(LangGraph &amp; FastAPI)" style="swimlane;html=1;startSize=30;horizontal=1;" vertex="1" parent="pool1">
+          <mxGeometry x="470" y="0" width="260" height="920" as="geometry" />
+        </mxCell>
+        <mxCell id="hybridRetrieval" value="Hybrid Retrieval&#10;(Semantic Context)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="lane3">
+          <mxGeometry x="75" y="210" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="genSQL" value="LLM Generate SQL&#10;(Text-to-SQL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="lane3">
+          <mxGeometry x="70" y="300" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="validateSQL" value="SQLGlot Validation&#10;&amp; Safety Check" style="rhombus;whiteSpace=wrap;html=1;" vertex="1" parent="lane3">
+          <mxGeometry x="70" y="390" width="120" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="repairSQL" value="Self-heal / Repair SQL&#10;(Max 2 Retries)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="lane3">
+          <mxGeometry x="70" y="530" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="normalize" value="Normalize Result &amp;&#10;Cache (Redis)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="lane3">
+          <mxGeometry x="70" y="650" width="120" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 4: Data Source -->
+        <mxCell id="lane4" value="Customer Data Source&#10;(Read-Only)" style="swimlane;html=1;startSize=30;horizontal=1;" vertex="1" parent="pool1">
+          <mxGeometry x="730" y="0" width="230" height="920" as="geometry" />
+        </mxCell>
+        <mxCell id="execQuery" value="Execute Read-Only&#10;SQL Query" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="lane4">
+          <mxGeometry x="55" y="410" width="120" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Edges (Connections) -->
+        <mxCell id="e1" edge="1" parent="pool1" source="start" target="checkAuth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="140" y="85" />
+              <mxPoint x="140" y="155" />
+              <mxPoint x="360" y="155" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="pool1" source="checkAuth" target="hybridRetrieval" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="360" y="155" />
+              <mxPoint x="360" y="235" />
+              <mxPoint x="600" y="235" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="pool1" source="hybridRetrieval" target="genSQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="pool1" source="genSQL" target="validateSQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="360" />
+              <mxPoint x="600" y="435" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Logic Branches inside Lane 3 -->
+        <mxCell id="e5" value="Fail / Invalid" edge="1" parent="pool1" source="validateSQL" target="repairSQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="480" />
+              <mxPoint x="600" y="555" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="Retry" edge="1" parent="pool1" source="repairSQL" target="genSQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="590" />
+              <mxPoint x="600" y="325" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- If Max Retries Exceeded -> notify UI -->
+        <mxCell id="e12" value="Max Retries Exceeded" edge="1" parent="pool1" source="repairSQL" target="errorUI" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#b02a37;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="585" />
+              <mxPoint x="200" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e7" value="Pass" edge="1" parent="pool1" source="validateSQL" target="execQuery" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="660" y="435" />
+              <mxPoint x="785" y="435" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="pool1" source="execQuery" target="normalize" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="785" y="500" />
+              <mxPoint x="720" y="500" />
+              <mxPoint x="720" y="675" />
+              <mxPoint x="600" y="675" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DB Error path -->
+        <mxCell id="e13" value="DB Error" edge="1" parent="pool1" source="execQuery" target="errorUI" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#b02a37;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="140" y="435" />
+              <mxPoint x="140" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e9" edge="1" parent="pool1" source="normalize" target="renderChart" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="720" />
+              <mxPoint x="450" y="720" />
+              <mxPoint x="450" y="765" />
+              <mxPoint x="310" y="765" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="pool1" source="renderChart" target="viewChart" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="310" y="820" />
+              <mxPoint x="200" y="820" />
+              <mxPoint x="200" y="845" />
+              <mxPoint x="90" y="845" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- renderChart -> viewChart -> end -->
+        <mxCell id="e11" edge="1" parent="pool1" source="viewChart" target="endEvent" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#6c8ebf;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="110" y="870" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

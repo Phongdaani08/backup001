@@ -10,6 +10,9 @@ import {
 } from '@ant-design/icons';
 import { Box } from 'lucide-react';
 
+import React from 'react';
+import { useModelsStore } from '@/features/ai-models/stores/models.store';
+
 const { Text } = Typography;
 const { TextArea } = Input;
 
@@ -29,12 +32,43 @@ export function ChatInput({
   const [value, setValue] = useState('');
   const t = useTranslations('chat');
 
+  const { models } = useModelsStore();
+  const activeModels = models.filter(m => m.status);
+
+  const [selectedModel, setSelectedModel] = useState(() => {
+    return activeModels[0]?.name || 'gpt-4o';
+  });
+
+  React.useEffect(() => {
+    if (activeModels.length > 0 && !activeModels.some(m => m.name === selectedModel)) {
+      setSelectedModel(activeModels[0].name);
+    }
+  }, [models]);
+
   const submit = () => {
     const prompt = value.trim();
     if (!prompt || disabled) return;
     setValue('');
     onSubmit(prompt);
   };
+
+  const modelOptions = activeModels.length > 0 
+    ? activeModels.map(m => ({
+        value: m.name,
+        label: (
+          <div className="flex items-center gap-1.5">
+            <Box className="h-4 w-4 text-slate-500 shrink-0" />
+            <span className="font-normal text-slate-800">{m.provider} ({m.name})</span>
+          </div>
+        )
+      }))
+    : [
+        { value: 'gpt-4o', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">GPT-4o</span></div> },
+        { value: 'gemini', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">Gemini</span></div> },
+        { value: 'claude-4-sonnet', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">Claude 4 Sonnet</span></div> },
+        { value: 'llama-4', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">Llama 4</span></div> },
+        { value: 'qwen-3', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">Qwen 3</span></div> }
+      ];
 
   return (
     <div className={placement === 'center' ? 'w-full px-4' : 'px-4 py-4'}>
@@ -62,15 +96,10 @@ export function ChatInput({
           <Select
             aria-label="Model"
             size="small"
-            defaultValue="gpt-4o"
+            value={selectedModel}
+            onChange={setSelectedModel}
             variant="borderless"
-            options={[
-              { value: 'gpt-4o', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">GPT-4o</span></div> },
-              { value: 'gemini', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">Gemini</span></div> },
-              { value: 'claude-4-sonnet', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">Claude 4 Sonnet</span></div> },
-              { value: 'llama-4', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">Llama 4</span></div> },
-              { value: 'qwen-3', label: <div className="flex items-center gap-1.5"><Box className="h-4 w-4 text-slate-500 shrink-0" /> <span className="font-normal text-slate-800">Qwen 3</span></div> },
-            ]}
+            options={modelOptions}
             className="min-w-[155px]"
           />
 

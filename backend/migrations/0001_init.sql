@@ -5,7 +5,7 @@
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
-CREATE TABLE database_connections (
+CREATE TABLE IF NOT EXISTS database_connections (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name TEXT NOT NULL,
     kind TEXT NOT NULL CHECK (kind IN ('postgres', 'mysql', 'sqlite')),
@@ -14,7 +14,7 @@ CREATE TABLE database_connections (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE conversations (
+CREATE TABLE IF NOT EXISTS conversations (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL,
     title TEXT NOT NULL DEFAULT 'New conversation',
@@ -23,7 +23,7 @@ CREATE TABLE conversations (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE messages (
+CREATE TABLE IF NOT EXISTS messages (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
     role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system', 'tool')),
@@ -31,7 +31,7 @@ CREATE TABLE messages (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE agent_runs (
+CREATE TABLE IF NOT EXISTS agent_runs (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
     user_query TEXT NOT NULL,
@@ -42,7 +42,7 @@ CREATE TABLE agent_runs (
 
 -- RAG index: schema descriptions, column descriptions, and successful
 -- question -> SQL examples all live in one table, disambiguated by `source`.
-CREATE TABLE rag_items (
+CREATE TABLE IF NOT EXISTS rag_items (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     database_id UUID REFERENCES database_connections(id) ON DELETE CASCADE,
     source JSONB NOT NULL,
@@ -51,7 +51,7 @@ CREATE TABLE rag_items (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX rag_items_embedding_idx ON rag_items
+CREATE INDEX IF NOT EXISTS rag_items_embedding_idx ON rag_items
     USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
 
-CREATE INDEX rag_items_database_id_idx ON rag_items (database_id);
+CREATE INDEX IF NOT EXISTS rag_items_database_id_idx ON rag_items (database_id);

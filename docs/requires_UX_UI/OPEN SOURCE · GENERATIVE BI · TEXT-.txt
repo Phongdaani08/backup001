@@ -1,0 +1,905 @@
+OPEN SOURCE · GENERATIVE BI · TEXT-TO-DASHBOARD
+GenBI — คุยกับข้อมูล
+แล้วได้ dashboard ที่แชร์ได้จริง
+เอกสารฉบับนี้คือ "bible" ของโปรเจค ครอบคลุมตั้งแต่วิสัยทัศน์ ข้อกำหนด สถาปัตยกรรมระบบ เทคสแต็ก ไปจนถึง task backlog ละเอียดระดับ sprint สำหรับทีม dev 4 คน + data analyst 1 คน
+
+5
+Team Members
+4
+Build Phases
+~14
+Weeks to v1.0
+MIT
+License
+00
+Vision & Problem Statement
+ปัญหาที่แก้
+ทีมธุรกิจส่วนใหญ่ยังต้องพึ่งนักวิเคราะห์ข้อมูลหรือทีม data engineer ในการตอบคำถามง่ายๆ เช่น "ยอดขายเดือนนี้เทียบเดือนที่แล้วเป็นยังไง" หรือ "ลูกค้ากลุ่มไหน churn เยอะสุด" กระบวนการ self-service BI แบบเดิม (สร้าง dashboard ผ่าน BI tool) ยังต้องใช้เวลาเรียนรู้ และไม่ยืดหยุ่นพอสำหรับคำถามเฉพาะหน้า GenBI แก้ปัญหานี้ด้วยการให้ผู้ใช้ ถามคำถามด้วยภาษาธรรมชาติในแชท แล้วระบบจะ generate SQL, ดึงข้อมูล realtime จาก data warehouse, และ visualize เป็นกราฟ/ตาราง ฝังอยู่ในข้อความแชทเลย ไม่ใช่แค่ตอบเป็นข้อความ
+
+สิ่งที่ทำให้ GenBI ต่างจาก BI tool ทั่วไปและ chatbot ทั่วไป
+ไม่ใช่แค่ chatbot
+ทุกคำตอบที่เกี่ยวกับข้อมูลจะมาพร้อม chart/table ที่ interactive ไม่ใช่แค่ข้อความบรรยาย
+
+ไม่ใช่แค่ BI tool
+ไม่ต้องสร้าง dashboard ล่วงหน้า ผู้ใช้ถามแล้วได้ visualization ทันที ปรับคำถามต่อเนื่องได้ใน conversation เดียว
+
+แชร์ได้เหมือนลิงก์ Notion
+ทุก dashboard ที่เกิดจากแชทมี URL เฉพาะ คนอื่นเปิดดูได้ทันที ข้อมูลยัง refresh แบบ realtime
+
+North Star Metric
+Time-to-Insight — ระยะเวลาเฉลี่ยตั้งแต่ผู้ใช้พิมพ์คำถามจนเห็น chart ที่ถูกต้อง เป้าหมาย v1.0: < 8 วินาที สำหรับ query ระดับกลาง (join ไม่เกิน 3 ตาราง, ข้อมูลไม่เกิน 50M แถวหลัง filter)
+
+01
+Product Principles
+หลักการที่ใช้ตัดสินใจเวลามีข้อขัดแย้งระหว่าง feature
+
+Principle	ความหมายเชิงปฏิบัติ
+Trust the SQL, not the vibe	ทุก query ที่ LLM generate ต้อง แสดง SQL ที่รันจริงให้ผู้ใช้ตรวจสอบได้เสมอ (expandable) — ห้ามซ่อน เพื่อความน่าเชื่อถือของตัวเลข
+Read-only by default	connection ที่ GenBI ใช้เชื่อมต่อ warehouse ต้องเป็น read-only role เท่านั้น ป้องกัน LLM สร้าง query ที่เขียนข้อมูลโดยไม่ตั้งใจ
+Shareable-first	ทุก dashboard ที่เกิดขึ้นมี URL ตั้งแต่วินาทีแรก ไม่ต้องกด "save" หรือ "publish" แยก
+Schema-aware, not schema-blind	ระบบต้องรู้จัก schema/metadata ของ warehouse ผ่าน semantic layer ก่อนเสมอ ไม่ generate SQL จากการเดา column name
+Degrade gracefully	ถ้า LLM ไม่มั่นใจหรือ query ผิดพลาด ต้องบอกผู้ใช้ตรงๆ พร้อมเสนอวิธีถามใหม่ ไม่เดาคำตอบ (no hallucinated numbers)
+02
+Users & Personas
+Business User "เบล"
+Primary
+Marketing/Ops manager ไม่เขียน SQL เป็น ต้องการคำตอบไวระหว่างประชุม ใช้ผ่านมือถือ/เว็บ ไม่สนใจ schema เบื้องหลัง
+
+Data Analyst "นนท์"
+Power
+ตรวจสอบความถูกต้องของ SQL ที่ generate, ดูแล semantic layer, แก้ metric definitions, เป็นคนตั้งค่า data source connection
+
+Viewer ภายนอก "ลูกค้า A"
+Read-only
+ได้รับลิงก์ dashboard มาดู ไม่มี account หรือมี account แบบจำกัดสิทธิ์ ดูข้อมูลได้แต่แก้ query ไม่ได้
+
+User Journey หลัก (Happy Path)
+01
+เปิดแชท
+เลือก data source ที่ผูกไว้ (เช่น "Sales DW")
+→
+02
+พิมพ์คำถาม
+"ยอดขายแยกตามภาคเดือนนี้"
+→
+03
+ระบบ generate SQL
+ใช้ semantic layer + LLM
+→
+04
+render chart ในแชท
+เลือก chart type อัตโนมัติ
+→
+05
+กด Share
+ได้ URL คัดลอกส่งต่อได้
+03
+Functional Requirements
+FR-1 · Conversational Query Engine
+MVP
+ผู้ใช้พิมพ์คำถามภาษาธรรมชาติ (ไทย/อังกฤษ) ในช่องแชท
+ระบบแปลงคำถาม → SQL ผ่าน text-to-SQL pipeline โดยอ้างอิง semantic layer
+รองรับ multi-turn: คำถามต่อเนื่องอ้างอิง context ก่อนหน้าได้ ("แล้วเทียบกับปีที่แล้วล่ะ")
+แสดง SQL ที่ใช้จริงแบบ collapsible block ใต้ผลลัพธ์เสมอ
+มี retry/clarify flow เมื่อคำถามกำกวม (ระบบถามกลับแทนเดา)
+FR-2 · In-Chat Visualization
+MVP
+auto-select chart type จาก shape ของผลลัพธ์ (time-series → line, categorical → bar, single value → KPI card, geo → map)
+ผู้ใช้เปลี่ยน chart type เองได้ผ่าน dropdown โดยไม่ query ใหม่
+รองรับ drill-down: คลิกที่ bar/point เพื่อถามคำถามต่อยอดอัตโนมัติ
+ตารางข้อมูลดิบ (raw table) ดูคู่กับกราฟได้เสมอ พร้อม export CSV
+FR-3 · Dashboard Composition & Sharing
+MVP
+ผู้ใช้ pin chart จากแชทไปยัง "dashboard" (canvas หลายๆ chart) ได้
+ทุก dashboard มี unique URL (slug) ตั้งแต่สร้าง
+ตั้งค่าการแชร์ได้ 2 แบบ: public link (ไม่ต้อง login, read-only) และ permission-based (ต้อง login + อยู่ใน workspace/ถูก invite)
+dashboard ที่แชร์แบบ public อัพเดตข้อมูล realtime ตาม refresh policy ที่ตั้งไว้ ไม่ใช่ snapshot นิ่ง
+เจ้าของ dashboard เปลี่ยนโหมดแชร์/เพิกถอนลิงก์ได้ตลอดเวลา
+FR-4 · Realtime Data Connectivity
+MVP
+เชื่อมต่อ Snowflake, BigQuery, PostgreSQL ผ่าน connector adapter pattern
+cache ผลลัพธ์ query แบบ short-TTL (เช่น 60 วินาที) เพื่อลดโหลด warehouse โดยยังถือว่าเป็น "realtime" ในระดับ business
+dashboard ที่เปิดอยู่ poll/subscribe เพื่ออัพเดตอัตโนมัติตาม interval ที่ตั้งค่า (default 5 นาที, ปรับได้)
+FR-5 · Semantic Layer / Metadata Management
+Phase 2
+data analyst กำหนด business metric, dimension, join relationship ผ่าน YAML/UI
+LLM ใช้ semantic layer นี้เป็น context หลักแทนการอ่าน raw schema ตรงๆ ลด hallucination
+FR-6 · Workspace, Auth & Collaboration
+MVP
+multi-tenant workspace, สมัครผ่าน email/OAuth (Google)
+role: Owner, Editor, Viewer ต่อ workspace
+comment บน dashboard ได้ (Phase 2)
+04
+Non-Functional Requirements
+Category	Requirement	Target
+Performance	เวลาตอบสนองคำถามแชทแบบปกติ (end-to-end)	p50 < 4s · p95 < 10s
+Performance	เวลา render chart หลังได้ผลลัพธ์ query	< 300ms
+Scalability	concurrent users ต่อ workspace (v1.0)	≥ 200
+Scalability	concurrent shared dashboard viewers	≥ 1,000
+Availability	uptime ของ API/Web	99.5%
+Security	ข้อมูล credential ของ data source	เข้ารหัสด้วย AES-256 ที่ rest, secrets manager
+Security	SQL execution	read-only DB role + query allowlist + row limit guard
+Cost control	LLM token spend ต่อ query	cap + log ทุก request, alert เมื่อเกิน budget
+Portability	deploy ได้ทั้ง self-host (docker-compose) และ cloud (k8s)	required สำหรับ OSS
+Accessibility	WCAG compliance ของ web app	AA
+i18n	UI และคำถามรองรับ	ไทย / อังกฤษ
+05
+Scope — MVP vs Later
+✅ In Scope — v1.0 (MVP)
+Text-to-SQL chat (TH/EN) สำหรับ 1 data source ต่อครั้ง
+Auto chart selection (line/bar/table/KPI/pie)
+Pin to dashboard + public/permission share link
+Connectors: Postgres, Snowflake, BigQuery
+Auth พื้นฐาน + workspace + 3 roles
+SQL transparency panel
+Auto-refresh dashboard (polling)
+CSV export
+🔜 Later (Phase 2+)
+Semantic layer UI editor แบบเต็มรูปแบบ
+Scheduled report (ส่งสรุปทาง email/Slack)
+Alerting บน metric threshold
+Drill-down อัตโนมัติแบบหลายชั้น
+Embedding SDK (ฝัง dashboard ในเว็บอื่น)
+Multi-source join ข้าม data source
+Fine-grained row-level security
+Plugin marketplace สำหรับ custom chart
+หลักการตัด scope: ถ้า feature ไหนไม่จำเป็นต่อ "ถาม → ได้กราฟ → แชร์ได้ realtime" ให้ดันไป Phase 2 เสมอ เพื่อรักษา timeline 14 สัปดาห์ของทีม 5 คน
+06
+Tech Stack
+Stack ที่ตัดสินใจแล้วตามที่ทีมเลือก: Next.js (frontend), FastAPI + LangChain (AI backend), Data Warehouse (Postgres/Snowflake/BigQuery)
+
+Frontend
+Next.js 14 (App Router)
+React 18
+TypeScript
+Tailwind CSS
+shadcn/ui
+Recharts / ECharts
+Zustand (state)
+TanStack Query
+Socket.io-client
+BFF / Gateway
+Next.js API Routes / Route Handlers
+NextAuth.js
+tRPC (optional, internal)
+AI / Core Backend
+Python 3.11
+FastAPI
+LangChain
+LangGraph (orchestration)
+Pydantic v2
+SQLAlchemy (introspection)
+SQLGlot (SQL validate/parse)
+Uvicorn/Gunicorn
+LLM Providers
+Claude (Anthropic API)
+OpenAI GPT-4o (fallback/alt)
+Local model via Ollama (self-host option)
+Data Sources
+PostgreSQL
+Snowflake
+BigQuery
+(adapter pattern เพิ่มได้: MySQL, Redshift, ClickHouse)
+App Datastore
+PostgreSQL (app DB: users, dashboards, chats)
+Redis (cache, query result TTL, pub/sub)
+S3 / MinIO (export files, snapshot images)
+Realtime
+WebSocket (FastAPI / Socket.io server)
+Redis Pub/Sub
+Polling fallback (long-poll)
+Infra / DevOps
+Docker / docker-compose (self-host)
+Kubernetes + Helm chart (cloud)
+GitHub Actions (CI/CD)
+Terraform (cloud infra)
+Observability
+OpenTelemetry
+Prometheus + Grafana
+Loki (logs)
+Sentry (error tracking)
+Langfuse (LLM trace/eval)
+เหตุผลของตัวเลือกหลัก
+เลือก	แทนที่จะเป็น	เหตุผล
+FastAPI + LangChain	Node.js LLM stack	ecosystem text-to-SQL ของ Python (LangChain SQL agent, SQLGlot, semantic layer libs) โตเร็วกว่า และ data analyst ในทีมถนัด Python อยู่แล้ว ทำให้ analyst ช่วยดู prompt/logic ได้โดยตรง
+LangGraph	LangChain Agent แบบ loop เปล่า	ควบคุม state machine ของ pipeline (clarify → generate SQL → validate → execute → chart) ได้ชัดเจน debug ง่ายกว่า agent แบบ free-form
+Next.js App Router	React + Vite	SSR ช่วยให้หน้า shared dashboard (public link) โหลดไวและ SEO/preview-friendly (เช่น แชร์ลิงก์ใน Slack เห็น preview) + API routes ใน repo เดียวลด overhead
+SQLGlot	parse SQL เอง / regex	ใช้ validate ว่า SQL ที่ LLM generate ไม่มีคำสั่งอันตราย (DROP/DELETE/UPDATE) และแปลง dialect ระหว่าง Postgres/Snowflake/BigQuery ได้
+Redis	in-memory cache เฉพาะ backend	ใช้ทั้ง cache ผลลัพธ์ query (TTL), pub/sub สำหรับ realtime dashboard update, และ rate-limit ในที่เดียว
+07
+System Architecture
+┌──────────────────────────────────────────────────────────────────────────┐
+│                              CLIENT (Browser)                              │
+│   Next.js App  —  Chat UI · Dashboard Canvas · Shared Dashboard Viewer    │
+└───────────────┬───────────────────────────────────────────┬──────────────┘
+                │ HTTPS (REST/SSE)                          │ WSS (realtime)
+                ▼                                            ▼
+┌──────────────────────────────┐               ┌──────────────────────────────┐
+│   Next.js BFF (Route Handlers)│               │   Realtime Gateway (FastAPI  │
+│   - Session / NextAuth        │               │   WebSocket + Redis Pub/Sub) │
+│   - Proxy to AI Core API      │               │                              │
+│   - Public dashboard SSR      │               └───────────────┬──────────────┘
+└───────────────┬───────────────┘                               │
+                │ internal REST                                 │
+                ▼                                                │
+┌──────────────────────────────────────────────────────────────┴───────────┐
+│                         AI CORE SERVICE (FastAPI)                         │
+│  ┌─────────────┐  ┌─────────────────┐  ┌────────────────┐  ┌───────────┐ │
+│  │ Chat Service │→ │ LangGraph Pipeline│→ │ SQL Validator  │→ │ Query Exec│ │
+│  │ (context mgr)│  │ (clarify→gen→fix)│  │ (SQLGlot guard)│  │ (adapters)│ │
+│  └─────────────┘  └─────────────────┘  └────────────────┘  └─────┬─────┘ │
+│           │                  │                                    │       │
+│           ▼                  ▼                                    ▼       │
+│  ┌─────────────┐   ┌──────────────────┐                 ┌────────────────┐│
+│  │ Semantic     │   │  LLM Provider     │                 │ Chart Selector ││
+│  │ Layer Store  │   │  (Claude/OpenAI)  │                 │ + Cache (Redis)││
+│  └─────────────┘   └──────────────────┘                 └────────────────┘│
+└───────────────────────────┬───────────────────────────────────┬───────────┘
+                            │                                    │
+                            ▼                                    ▼
+                ┌──────────────────────┐            ┌──────────────────────────┐
+                │   App Database (PG)   │            │   Customer Data Sources   │
+                │ users · dashboards ·  │            │ Postgres · Snowflake ·   │
+                │ chats · share links   │            │ BigQuery (READ-ONLY role)│
+                └──────────────────────┘            └──────────────────────────┘
+Service Boundaries
+Service	Owns	ไม่ทำ
+Web (Next.js)	UI, session, SSR ของ public dashboard, การแชร์ URL	ไม่ generate SQL เอง, ไม่ต่อ data warehouse โดยตรง
+AI Core (FastAPI)	text-to-SQL, semantic layer, query execution, chart selection	ไม่จัดการ auth/session ของผู้ใช้ปลายทาง (รับ user context จาก Web เท่านั้น)
+Realtime Gateway	WebSocket connection, broadcast การอัพเดต dashboard	ไม่ execute query เอง — รับสัญญาณจาก AI Core ผ่าน Redis pub/sub
+08
+Chat → SQL → Chart Pipeline (LangGraph)
+หัวใจของระบบ — state machine ที่ควบคุมทุกคำถามตั้งแต่รับข้อความจนได้กราฟ
+
+NODE 1
+Intent & Context
+รวม chat history + เช็คว่าเป็นคำถามใหม่หรือต่อยอด
+→
+NODE 2
+Schema Retrieval
+ดึง relevant table/metric จาก semantic layer (vector search)
+→
+NODE 3
+Clarify Gate
+ถ้า ambiguous → ถามกลับผู้ใช้ ไม่ไปต่อ
+→
+NODE 4
+SQL Generation
+LLM generate SQL จาก schema context
+→
+NODE 5
+Validate & Guard
+SQLGlot check: read-only, row limit, allowlist tables
+NODE 6
+Self-Heal Retry
+ถ้า error → ส่ง error กลับให้ LLM แก้ SQL (max 2 รอบ)
+→
+NODE 7
+Execute
+รันผ่าน adapter ที่ตรง data source, timeout 15s
+→
+NODE 8
+Chart Selection
+heuristic + LLM เลือก chart type จาก result shape
+→
+NODE 9
+Cache & Stream
+cache TTL ใน Redis + stream กลับ client ผ่าน SSE
+→
+DONE
+Render in Chat
+แสดง chart + SQL panel + pin button
+ตัวอย่าง Pseudo-code ของ LangGraph State
+ai-core/graph/chat_pipeline.pyclass ChatState(BaseModel):
+    user_question: str
+    conversation_history: list[Message]
+    data_source_id: str
+    retrieved_schema: Optional[SchemaContext] = None
+    needs_clarification: bool = False
+    clarification_question: Optional[str] = None
+    generated_sql: Optional[str] = None
+    validation_errors: list[str] = []
+    retry_count: int = 0
+    query_result: Optional[QueryResult] = None
+    chart_spec: Optional[ChartSpec] = None
+
+graph = StateGraph(ChatState)
+graph.add_node("retrieve_context", retrieve_context_node)
+graph.add_node("retrieve_schema", retrieve_schema_node)
+graph.add_node("clarify_gate", clarify_gate_node)
+graph.add_node("generate_sql", generate_sql_node)
+graph.add_node("validate_sql", validate_sql_node)
+graph.add_node("execute_query", execute_query_node)
+graph.add_node("select_chart", select_chart_node)
+
+graph.add_conditional_edges(
+    "clarify_gate",
+    lambda s: "ask_user" if s.needs_clarification else "continue",
+    {"ask_user": END, "continue": "generate_sql"}
+)
+graph.add_conditional_edges(
+    "validate_sql",
+    lambda s: "retry" if s.validation_errors and s.retry_count < 2 else "execute",
+    {"retry": "generate_sql", "execute": "execute_query"}
+)
+Self-heal retry คือกลไกสำคัญ: เมื่อ SQL รัน error (เช่น column ไม่มีจริง) ระบบจะส่ง error message กลับให้ LLM แก้ไขเอง สูงสุด 2 รอบ ก่อนจะ fallback เป็นข้อความขอโทษพร้อมเหตุผล — ป้องกัน infinite loop และควบคุม cost ของ LLM call
+09
+Realtime Data Layer
+เชื่อมต่อ Data Warehouse (Snowflake / BigQuery / Postgres) แบบ read-only พร้อมกลไก refresh
+
+นิยาม "Realtime" ของ GenBI
+เนื่องจาก query สด (live query) ทุกครั้งที่มีคนเปิด dashboard จะสร้างโหลดต่อ warehouse สูงเกินไป GenBI ใช้โมเดล "near-realtime via smart refresh":
+
+Query-time cache (TTL สั้น): ผลลัพธ์ query แต่ละครั้ง cache ใน Redis ตาม TTL ที่ตั้ง (default 60s, ปรับได้ต่อ data source)
+Dashboard auto-refresh: dashboard ที่เปิดอยู่จะ re-trigger query ตาม interval (default 5 นาที) ผ่าน WebSocket หรือ polling fallback
+Manual refresh: ผู้ใช้กด refresh เองได้ตลอดเวลา, bypass cache
+Change-aware (Phase 2): รองรับ CDC/webhook จาก warehouse บางตัว เพื่อ push update ทันทีที่ข้อมูลเปลี่ยน
+Connector Adapter Pattern
+ai-core/connectors/base.pyclass DataSourceAdapter(ABC):
+    @abstractmethod
+    async def test_connection(self) -> bool: ...
+
+    @abstractmethod
+    async def introspect_schema(self) -> SchemaMetadata: ...
+
+    @abstractmethod
+    async def execute_query(self, sql: str, timeout: int = 15) -> QueryResult: ...
+
+    @abstractmethod
+    def dialect(self) -> str: # "postgres" | "snowflake" | "bigquery"
+
+
+class PostgresAdapter(DataSourceAdapter): ...
+class SnowflakeAdapter(DataSourceAdapter): ...
+class BigQueryAdapter(DataSourceAdapter): ...
+
+# ทุก adapter บังคับใช้ connection ที่เป็น read-only role
+# + statement_timeout / query timeout ระดับ driver
+# + row limit guard (LIMIT injection ถ้า query ไม่มี LIMIT)
+Refresh Policy ต่อ Data Source
+Setting	Default	คำอธิบาย
+cache_ttl_seconds	60	ผลลัพธ์ query เดียวกัน (hash ของ SQL) cache กี่วินาที
+dashboard_refresh_interval	300	dashboard ที่เปิดอยู่ re-fetch ทุกกี่วินาที
+max_query_timeout	15s	ยกเลิก query ถ้านานเกินนี้ ป้องกัน query ค้าง
+max_rows_returned	50,000	inject LIMIT อัตโนมัติถ้า LLM ไม่ใส่
+10
+Dashboard Sharing & URL Architecture
+ตามที่ทีมต้องการ: รองรับทั้ง public link และ permission-based เลือกได้ตอนแชร์
+
+โครงสร้าง URL
+https://app.genbi.io/d/{dashboard_slug}              # default: ต้อง login + permission
+https://app.genbi.io/d/{dashboard_slug}?token={shareToken}   # public link mode
+Share Modal — สิ่งที่ผู้ใช้เลือกได้
+🔓 Public Link
+No login
+สร้าง share token แบบ random (32-byte) ผูกกับ dashboard, ใครมีลิงก์ดูได้ทันที เป็น read-only เสมอ มี toggle "revoke link" เพิกถอนได้ทุกเมื่อ
+
+🔒 Permission-based
+Login required
+เลือก invite รายคน (email) หรือกำหนดเป็น workspace-wide (ทุกคนใน workspace เห็น) พร้อมเลือก role ของผู้ถูกเชิญ: Viewer / Editor
+
+Data Model สำหรับ Share Link
+share_links tableid              uuid PK
+dashboard_id    uuid FK → dashboards.id
+mode            enum('public','permission')
+token           varchar(64) unique nullable   -- เฉพาะ mode = public
+allow_export    boolean default true
+expires_at      timestamptz nullable
+created_by      uuid FK → users.id
+created_at      timestamptz
+revoked_at      timestamptz nullable
+
+dashboard_collaborators tableid              uuid PK
+dashboard_id    uuid FK → dashboards.id
+user_id         uuid FK → users.id nullable    -- null ถ้า invite by email ที่ยังไม่ join
+invited_email   varchar nullable
+role            enum('viewer','editor')
+status          enum('pending','accepted')
+Public Dashboard Rendering Flow
+1
+Request
+GET /d/{slug}?token=xxx
+→
+2
+Validate Token
+เช็ค token ไม่ถูก revoke/หมดอายุ
+→
+3
+SSR Render
+Next.js server fetch ข้อมูล chart ล่าสุดจาก cache
+→
+4
+Hydrate + WS
+client เชื่อม WebSocket รับ realtime update ต่อ
+Security note: public link ต้อง ไม่ เปิดทาง query SQL ใหม่ได้ — แสดงเฉพาะผลลัพธ์ที่ cache/snapshot ไว้แล้ว ผู้ดูแบบ public พิมพ์คำถามใหม่ในแชทไม่ได้ (ต้อง login) ป้องกันการยิง query โดยไม่จำกัดผ่านลิงก์สาธารณะ
+11
+Data Model (Application Database)
+workspaces ──┬── users (via workspace_members)
+            ├── data_sources ──── data_source_credentials (encrypted)
+            ├── semantic_models ── metrics / dimensions / joins
+            ├── conversations ──── messages ──── query_results
+            └── dashboards ──┬── dashboard_widgets (chart pinned)
+                            ├── share_links
+                            └── dashboard_collaborators
+Table	Key Columns
+workspaces	id, name, slug, plan, created_at
+users	id, email, name, avatar_url, auth_provider
+workspace_members	workspace_id, user_id, role (owner/editor/viewer)
+data_sources	id, workspace_id, type (postgres/snowflake/bigquery), name, connection_config_encrypted, refresh_policy(json)
+semantic_models	id, data_source_id, name, yaml_definition, version
+conversations	id, workspace_id, user_id, data_source_id, title, created_at
+messages	id, conversation_id, role (user/assistant), content, sql_generated, chart_spec(json), created_at
+query_results	id, message_id, result_hash, row_count, cached_until, storage_ref
+dashboards	id, workspace_id, name, slug, owner_id, created_at
+dashboard_widgets	id, dashboard_id, message_id (source), position(x,y,w,h), title_override
+share_links	(ดูหัวข้อ 10)
+dashboard_collaborators	(ดูหัวข้อ 10)
+12
+API Specification (สรุปหลัก)
+AI Core Service (FastAPI) — Internal API
+Method	Endpoint	คำอธิบาย
+POST	/v1/chat/message	ส่งคำถามใหม่ → stream กลับ (SSE) ทีละ step: thinking → sql → result → chart
+POST	/v1/chat/{id}/clarify	ตอบคำถาม clarify ที่ระบบถามกลับ
+GET	/v1/data-sources/{id}/schema	ดึง schema metadata ที่ introspect ไว้
+POST	/v1/data-sources	เพิ่ม data source ใหม่ (test connection ก่อน save)
+POST	/v1/query/execute	รัน SQL ตรง (สำหรับ manual refresh / drill-down)
+POST	/v1/dashboards/{id}/widgets	pin chart จาก message → dashboard widget
+POST	/v1/dashboards/{id}/share	สร้าง/แก้ share link (public หรือ permission)
+ตัวอย่าง Streaming Response (SSE)
+event stream ของ POST /v1/chat/messageevent: status
+data: {"step": "retrieving_schema"}
+
+event: status
+data: {"step": "generating_sql"}
+
+event: sql_preview
+data: {"sql": "SELECT region, SUM(amount)..."}
+
+event: status
+data: {"step": "executing_query"}
+
+event: result
+data: {
+  "chart_spec": {"type": "bar", "x": "region", "y": "total_amount"},
+  "rows": [{"region": "North", "total_amount": 128400}, ...],
+  "row_count": 6,
+  "cached_until": "2026-06-30T10:05:00Z"
+}
+
+event: done
+data: {}
+13
+Security & Permissions
+SQL Safety Guard (บังคับทุก query)
+Read-only enforcement: reject keyword INSERT/UPDATE/DELETE/DROP/ALTER/TRUNCATE/GRANT ผ่าน SQLGlot AST parsing (ไม่ใช่แค่ regex)
+Table allowlist: SQL อ้างถึงได้เฉพาะตารางที่อยู่ใน semantic layer ที่ data analyst approve แล้ว
+Row limit injection: auto-inject LIMIT 50000 ถ้า query ไม่มี
+Query timeout: 15 วินาที ระดับ connection/driver
+Connection isolation: แต่ละ data source ใช้ DB role ที่สร้างเฉพาะสำหรับ GenBI โดยจำกัดสิทธิ์ระดับ schema/table ตั้งแต่ฝั่ง warehouse
+Auth & Authorization Matrix
+Action	Owner	Editor	Viewer	Public link
+ถามคำถามในแชท	✓	✓	✓	✗
+pin chart เป็น dashboard	✓	✓	✗	✗
+ดู dashboard	✓	✓	✓	✓
+แก้ไข data source connection	✓	✗	✗	✗
+สร้าง/เพิกถอน share link	✓	✓	✗	✗
+export CSV	✓	✓	✓	ตาม allow_export
+Credential Storage
+connection string/credential ของ data source เข้ารหัสด้วย AES-256-GCM ก่อนเก็บใน app DB, key เก็บแยกใน secrets manager (Vault หรือ cloud KMS) — ไม่เก็บ plaintext แม้แต่ใน memory นานเกินจำเป็น
+
+14
+Repository Structure (Monorepo)
+genbi/
+├── apps/
+│   ├── web/                      # Next.js app
+│   │   ├── app/
+│   │   │   ├── (auth)/
+│   │   │   ├── (workspace)/chat/[id]/
+│   │   │   ├── d/[slug]/         # public/shared dashboard route
+│   │   │   └── api/              # BFF route handlers
+│   │   ├── components/
+│   │   │   ├── chat/
+│   │   │   ├── charts/
+│   │   │   └── dashboard/
+│   │   ├── lib/
+│   │   └── package.json
+│   │
+│   └── ai-core/                  # FastAPI service
+│       ├── app/
+│       │   ├── api/v1/
+│       │   ├── graph/            # LangGraph pipeline nodes
+│       │   ├── connectors/       # postgres.py, snowflake.py, bigquery.py
+│       │   ├── semantic/         # semantic layer parser/store
+│       │   ├── security/         # sql guard, encryption
+│       │   └── models/           # pydantic schemas
+│       ├── tests/
+│       └── pyproject.toml
+│
+├── packages/
+│   ├── ui/                       # shared React component lib
+│   └── types/                    # shared TS types (generated from OpenAPI)
+│
+├── infra/
+│   ├── docker-compose.yml        # self-host one-command setup
+│   ├── helm/                     # k8s chart for cloud deploy
+│   └── terraform/
+│
+├── docs/                         # this bible + ADRs + contributing guide
+├── .github/workflows/
+└── README.md
+15
+Coding Standards & Conventions
+Frontend (TypeScript)
+ESLint (airbnb-base + custom) + Prettier, บังคับผ่าน pre-commit
+Component แยก server/client component ชัดเจนตาม Next.js App Router convention
+State: server state ผ่าน TanStack Query, UI state ผ่าน Zustand เท่านั้น ห้าม mix
+ทุก API call type ผ่าน shared types ที่ generate จาก OpenAPI ของ ai-core
+Backend (Python)
+Ruff (lint + format) + mypy strict mode
+ทุก request/response เป็น Pydantic v2 model เสมอ ห้ามใช้ dict ตรงๆ
+LangGraph node function ต้อง pure-ish: รับ state คืน state, side-effect แยกเป็น service layer
+SQL adapter ต้องผ่าน abstract base class เดียวกันเท่านั้น (ดูหัวข้อ 09)
+Git Workflow
+Branch: main (protected) → develop → feature branch feat/<ticket>-short-desc
+Commit message: Conventional Commits (feat:, fix:, chore:, docs:)
+PR ต้องผ่าน: lint, type-check, unit test, อย่างน้อย 1 approval ก่อน merge
+ทุก PR ที่แตะ LangGraph pipeline ต้องแนบผลทดสอบ eval set (ดูหัวข้อ 17)
+16
+Infra & DevOps
+Environments
+Env	Purpose	Infra
+local	dev บนเครื่อง	docker-compose (web, ai-core, postgres, redis)
+staging	QA / demo ก่อน release	k8s namespace แยก, seeded data
+production	cloud-hosted SaaS (สำหรับ demo/managed offering)	k8s + managed Postgres/Redis
+self-host	ผู้ใช้ OSS deploy เอง	docker-compose / Helm chart ที่ทีม publish
+CI/CD Pipeline (GitHub Actions)
+on: pull_request
+jobs:
+  web-lint-test        # eslint, tsc, vitest
+  ai-core-lint-test     # ruff, mypy, pytest + LangGraph eval set
+  build-docker-images   # build & push to registry (tag = commit sha)
+  e2e-staging           # Playwright e2e on ephemeral preview env
+
+on: push to main
+jobs:
+  deploy-staging
+  run-smoke-tests
+  manual-approval → deploy-production
+One-command Self-host (เป้าหมาย OSS)
+$ git clone https://github.com/genbi/genbi
+$ cp .env.example .env   # กรอก LLM API key + DB connection
+$ docker compose up -d
+# → web ขึ้นที่ localhost:3000, ai-core ที่ localhost:8000
+17
+Observability & LLM Evaluation
+สิ่งที่ต้อง trace ทุก request
+Latency แยกตาม node ใน LangGraph (retrieve_schema, generate_sql, execute_query, ...)
+Token usage และ cost ต่อ request (log เข้า Langfuse)
+SQL ที่ generate + ผลลัพธ์ validate (pass/fail/retry count)
+Error rate แยกตาม error type: clarify-needed, sql-invalid, query-timeout, connector-error
+Text-to-SQL Eval Set (บังคับก่อน merge การแก้ pipeline)
+ทีมต้องดูแล eval dataset (เช่น 80-150 คู่ question/expected-SQL-pattern) แยกตาม data source ตัวอย่าง รันอัตโนมัติใน CI ทุกครั้งที่แก้ prompt/graph logic เพื่อจับ regression ก่อน deploy
+
+Metric	คำอธิบาย
+Execution accuracy	SQL รันแล้วได้ผลลัพธ์ตรงกับ expected output หรือไม่ (ไม่ใช่ string match ตรงๆ)
+Valid SQL rate	% ของ SQL ที่ generate รันได้โดยไม่ error ในรอบแรก
+Clarify precision	ระบบถามกลับเฉพาะตอนที่ ambiguous จริง ไม่ถามเกินจำเป็น
+Chart type accuracy	chart type ที่เลือกตรงกับที่ human label ไว้
+18
+Team & Roles
+ทีม 5 คน: dev 4 + data analyst 1 — แบ่งความรับผิดชอบตาม service boundary
+
+Dev 1 — Frontend Lead
+1.0 FTE
+Next.js app ทั้งหมด: chat UI, chart rendering, dashboard canvas (drag/drop), shared dashboard SSR page
+
+Chat interface + streaming UI (SSE consumer)
+Chart component library (Recharts/ECharts wrapper)
+Dashboard builder UX
+Dev 2 — Frontend/Platform
+1.0 FTE
+Auth, workspace, sharing system, NextAuth, public dashboard route, permission UI
+
+Auth (NextAuth + OAuth)
+Share modal + permission matrix UI
+Realtime WS client integration
+Dev 3 — AI/Backend Lead
+1.0 FTE
+FastAPI service, LangGraph pipeline, LLM integration, SQL validator
+
+LangGraph pipeline (chat → SQL → chart)
+SQL safety guard (SQLGlot)
+Prompt engineering + eval harness
+Dev 4 — Backend/Data Infra
+1.0 FTE
+Connector adapters, caching layer, realtime gateway, infra/DevOps
+
+Postgres/Snowflake/BigQuery connectors
+Redis cache + pub/sub realtime gateway
+CI/CD, docker-compose, k8s helm chart
+Data Analyst — Semantic Layer & Quality
+1.0 FTE
+เจ้าของความถูกต้องของ SQL ที่ generate และ semantic layer ทั้งหมด
+
+ออกแบบ semantic model (metric/dimension definitions) สำหรับ data source ตัวอย่าง
+สร้าง eval set (question → expected SQL/result) สำหรับทดสอบ LLM pipeline
+ตรวจสอบ SQL ที่ generate ว่าตรง business logic จริงก่อน release แต่ละ phase
+ทำงานคู่กับ Dev 3 ในการ tune prompt และ retrieve schema strategy
+19
+Roadmap & Phases
+14 สัปดาห์ ถึง v1.0 — แบ่งเป็น 4 phase แต่ละ phase จบด้วย demo ที่ใช้งานได้จริง
+
+01
+Foundation & Walking Skeleton
+Week 1–3
+เป้าหมาย: คุยกับ Postgres ตัวอย่างได้ 1 ตาราง → ได้ตารางผลลัพธ์กลับ (ยังไม่ต้อง chart สวย) ครบ pipeline ปลายทางถึงปลายทาง
+
+Setup monorepo, CI skeleton, docker-compose
+FastAPI service โครงพื้นฐาน + Postgres adapter
+LangGraph pipeline ขั้นต่ำ: generate SQL → validate → execute
+Next.js chat UI ขั้นต่ำ (ส่งข้อความ, แสดงตาราง)
+Auth พื้นฐาน (email/password + Google OAuth)
+02
+Visualization & Multi-source
+Week 4–7
+เป้าหมาย: auto chart selection ใช้งานได้จริง, เชื่อม Snowflake/BigQuery ได้, semantic layer เวอร์ชันแรก
+
+Chart selector logic + chart component library
+Snowflake adapter, BigQuery adapter
+Semantic layer v1 (YAML-based metric/dimension)
+SQL transparency panel ใน UI
+Multi-turn conversation context
+Self-heal retry pipeline
+Eval harness เวอร์ชันแรก (data analyst นำ)
+03
+Dashboard & Sharing
+Week 8–11
+เป้าหมาย: pin chart เป็น dashboard ได้, แชร์ URL ได้ทั้ง public/permission, realtime refresh ทำงาน
+
+Dashboard canvas (drag/drop widget)
+Pin-to-dashboard flow จากแชท
+Share link system (public token + permission-based)
+Public dashboard SSR page (/d/[slug])
+Realtime gateway: WebSocket + Redis pub/sub + auto-refresh
+Workspace roles & permission matrix บังคับใช้ทุก endpoint
+04
+Hardening & OSS Launch
+Week 12–14
+เป้าหมาย: พร้อม launch เป็น open source — security review, docs, self-host experience ลื่นไหล
+
+SQL safety guard audit (penetration test เบื้องต้น)
+Observability ครบ (OTel, Sentry, Langfuse)
+Docs: README, CONTRIBUTING, architecture diagram, self-host guide
+Helm chart สำหรับ k8s deploy
+Load test: 1,000 concurrent shared dashboard viewers
+Public launch checklist (ดูหัวข้อ 22)
+20
+Detailed Task Backlog
+แตก task ระดับ sprint พร้อม owner และ story point (Fibonacci: 1,2,3,5,8) — ใช้เป็น sprint board เริ่มต้นได้ทันที
+
+Sprint 1–2 — Foundation
+Task
+Owner
+Pts
+Setup monorepo (turborepo/pnpm workspaces) + repo structure
+ตามหัวข้อ 14
+Dev4
+3
+docker-compose: postgres (app db) + redis + ai-core + web
+Dev4
+5
+GitHub Actions: lint/test pipeline ทั้ง web และ ai-core
+Dev4
+3
+FastAPI skeleton + Pydantic schema เบื้องต้น + health check endpoint
+Dev3
+2
+App DB schema (users, workspaces, data_sources, conversations, messages) + migration
+Dev4
+5
+Postgres connector adapter (introspect schema + execute query)
+base abstract class ตามหัวข้อ 09
+Dev3
+5
+LangGraph pipeline ขั้นต่ำ: generate_sql → validate → execute (ยังไม่ clarify/retry)
+Dev3
+8
+SQL guard เวอร์ชันแรก: block DML/DDL keyword ผ่าน SQLGlot
+Dev3
+3
+Next.js app skeleton + Tailwind + shadcn setup
+Dev1
+2
+Chat UI ขั้นต่ำ: ส่งข้อความ, แสดง response เป็นตาราง (ยังไม่มี chart)
+Dev1
+5
+NextAuth: email/password + Google OAuth
+Dev2
+5
+Workspace creation flow + workspace switcher UI
+Dev2
+5
+ออกแบบ sample dataset (Postgres) สำหรับ dev/demo ตลอดโปรเจค
+Analyst
+3
+เขียน eval question set ชุดแรก (20 ข้อ) สำหรับ sample dataset
+Analyst
+5
+Sprint 3–4 — Visualization Core
+Task
+Owner
+Pts
+Chart selector logic (heuristic-based จาก result shape)
+time-series→line, categorical→bar, single value→KPI
+Dev3
+5
+Chart component library: Bar/Line/Pie/KPI/Table wrapper บน Recharts
+Dev1
+8
+SSE streaming: backend ส่ง step-by-step (status→sql→result)
+Dev3
+5
+SSE consumer ฝั่ง client + loading state ระหว่าง step
+Dev1
+5
+SQL transparency panel (collapsible แสดง SQL ที่รันจริง)
+Dev1
+2
+Multi-turn context: รวม conversation history ใน prompt
+Dev3
+5
+Self-heal retry: ส่ง error กลับ LLM แก้ SQL (max 2 รอบ)
+Dev3
+5
+Clarify gate: ตรวจ ambiguous question + ถามกลับ
+Dev3
+5
+Snowflake connector adapter
+Dev4
+5
+BigQuery connector adapter
+Dev4
+5
+Redis cache layer สำหรับ query result (TTL-based)
+Dev4
+3
+Semantic layer v1: YAML schema สำหรับ metric/dimension/join
+Analyst
+8
+Semantic layer parser + ผูกเข้ากับ prompt context (Dev3+Analyst)
+Dev3
+8
+Eval harness: รัน eval set อัตโนมัติใน CI พร้อม metric report
+Analyst
+8
+ขยาย eval set เป็น 80+ ข้อ ครอบคลุม 3 data source
+Analyst
+8
+Sprint 5–6 — Dashboard & Realtime
+Task
+Owner
+Pts
+Dashboard canvas: grid layout + drag/drop widget (react-grid-layout)
+Dev1
+8
+"Pin to dashboard" action จาก chat message
+Dev1
+5
+dashboard_widgets API (CRUD) + position persistence
+Dev3
+5
+Share link API: สร้าง/revoke token, ตั้ง mode public/permission
+Dev2
+5
+Share modal UI (เลือกโหมด, copy link, invite by email)
+Dev2
+5
+Public dashboard SSR page /d/[slug] (ไม่ต้อง login)
+Dev2
+8
+Permission middleware: บังคับใช้ role matrix ทุก endpoint
+Dev2
+5
+Realtime gateway: WebSocket server (FastAPI) + Redis pub/sub
+Dev4
+8
+Client WS integration: auto-refresh widget ตาม interval
+Dev1
+5
+Polling fallback เมื่อ WS ต่อไม่ได้ (corporate firewall)
+Dev4
+3
+Refresh policy settings UI ต่อ data source
+Dev2
+3
+CSV export endpoint + UI button
+Dev1
+3
+QA: ทดสอบ permission matrix ครบทุก role x action
+Analyst
+5
+Sprint 7 — Hardening & Launch
+Task
+Owner
+Pts
+Security audit: SQL injection test suite, credential encryption review
+Dev3
+8
+OpenTelemetry instrumentation ทั้ง web และ ai-core
+Dev4
+5
+Sentry integration + alert rules
+Dev4
+3
+Langfuse integration สำหรับ LLM trace/cost monitoring
+Dev3
+3
+Helm chart สำหรับ k8s deploy
+Dev4
+8
+Load test: 1,000 concurrent shared dashboard viewers (k6/Locust)
+Dev4
+5
+เขียน README, CONTRIBUTING.md, self-host guide
+Dev2
+5
+Architecture decision records (ADR) สรุปการตัดสินใจหลัก
+Dev3
+3
+สุดท้าย: รัน eval set เต็มชุด + sign-off ความถูกต้อง SQL
+Analyst
+5
+Public launch checklist + license file (MIT) + CODE_OF_CONDUCT
+Dev2
+2
+21
+Risks & Mitigations
+Risk	Impact	Mitigation
+LLM generate SQL ผิด/hallucinate column ที่ไม่มีจริง	High	semantic layer บังคับ + self-heal retry + SQL transparency panel ให้ผู้ใช้ตรวจสอบเสมอ
+Query หนักทำ warehouse ของลูกค้าล่ม/ค่าใช้จ่ายพุ่ง (โดยเฉพาะ BigQuery pay-per-query)	High	row limit guard, query timeout, cache TTL, แสดง query cost estimate ก่อนรันถ้าทำได้ (BigQuery dry-run)
+Public share link รั่ว credential หรือเปิดช่องให้ query เพิ่ม	High	public link เป็น read-only snapshot เท่านั้น ห้ามถามคำถามใหม่ผ่านลิงก์สาธารณะ (ดูหัวข้อ 10)
+ทีมเล็ก (5 คน) ทำ 3 connector + realtime + sharing ไม่ทันใน 14 สัปดาห์	Medium	ตัด scope ตามหัวข้อ 05 อย่างเคร่งครัด, Postgres adapter เป็น priority สูงสุด, Snowflake/BigQuery ตามทีหลังได้ถ้าจำเป็น
+LLM API cost บานปลายตอน scale	Medium	cache aggressive, จำกัด token ต่อ request, log cost ผ่าน Langfuse + budget alert
+OSS community คาดหวัง self-host ง่าย แต่ระบบซับซ้อน (หลาย service)	Medium	ลงทุนกับ docker-compose one-command setup ตั้งแต่ phase 1 ไม่ใช่ทำทีหลัง
+22
+Open Source Governance
+License
+MIT License สำหรับ core repository ทั้งหมด เพื่อให้ adoption ง่ายที่สุดทั้งฝั่ง individual และ enterprise self-host
+
+เอกสารที่ต้องมีก่อน public launch
+README.md
+วิสัยทัศน์ 1 ย่อหน้า, demo GIF, quick start (docker compose up), link ไป docs เต็ม
+
+CONTRIBUTING.md
+วิธี setup dev environment, coding standard, วิธีเปิด PR, วิธีรัน eval set
+
+ARCHITECTURE.md
+สรุปหัวข้อ 06-12 ของเอกสารนี้แบบย่อ สำหรับ contributor ใหม่
+
+CODE_OF_CONDUCT.md
+มาตรฐานชุมชน (Contributor Covenant)
+
+SECURITY.md
+วิธีรายงานช่องโหว่ความปลอดภัย (responsible disclosure)
+
+ADR/ directory
+บันทึกการตัดสินใจสำคัญ เช่น "ทำไมเลือก LangGraph แทน plain LangChain agent"
+
+Contribution Workflow
+Issue ต้องติด label ก่อนรับ PR: good-first-issue, connector, core-pipeline, frontend
+Connector ใหม่จาก community ต้อง implement ตาม DataSourceAdapter interface + แนบ integration test
+การแก้ prompt/pipeline core ต้องผ่าน eval set เดิมไม่ให้ regression (เกณฑ์: execution accuracy ไม่ลดลง)
+23
+Definition of Ready / Done
+Definition of Ready (เริ่มทำ task ได้)
+มี acceptance criteria ชัดเจน
+ระบุ owner และ dependency กับ task อื่นแล้ว
+ถ้าแตะ pipeline core ต้องรู้ว่าจะกระทบ eval set อย่างไร
+Definition of Done
+ผ่าน CI (lint, type-check, unit test)
+มี PR review อย่างน้อย 1 approval
+feature ที่กระทบ user-facing ต้องมี manual QA บน staging
+ถ้าแก้ LangGraph/prompt: eval set รันผ่านไม่ regress
+อัพเดต docs ที่เกี่ยวข้อง (README/ARCHITECTURE) ถ้า behavior เปลี่ยน
+GenBI Project Bible · v1.0 · Internal Reference Document
+Generated for: 4 Developers + 1 Data Analyst Team

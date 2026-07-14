@@ -1,16 +1,138 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-# Rust
-backend/target/
-**/*.rs.bk
+# ==============================================================================
+# ENTERPRISE-GRADE GITIGNORE FOR MONOREPO PROJECT (RUST + NEXT.JS + DOCKER)
+# ==============================================================================
 
-# Node.js
+# ------------------------------------------------------------------------------
+# 1. System Files (OS Specific)
+# ------------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
+
+# ------------------------------------------------------------------------------
+# 2. Local Environment & Secrets (NEVER COMMITTED TO VERIFY SECURITY COMPLIANCE)
+# ------------------------------------------------------------------------------
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+*.env.*
+!*.env.example
+*.pem
+*.key
+*.cert
+*.pfx
+secrets/
+credentials.json
+
+# ------------------------------------------------------------------------------
+# 3. Rust Backend Specifics (backend/)
+# ------------------------------------------------------------------------------
+# Compiled build artifacts
+backend/target/
+
+# sqlx offline data/cache (only keep if not using runtime DB connections)
+# .sqlx/
+
+# Backup & Temp files
+**/*.rs.bk
+Cargo.lock.back
+
+# ------------------------------------------------------------------------------
+# 4. Frontend Next.js Specifics (frontend/ & frontend-Test/)
+# ------------------------------------------------------------------------------
+# Dependency directories
+node_modules/
 frontend/node_modules/
-frontend/.next/
-frontend/out/
 frontend-Test (LLM)/node_modules/
+
+# Next.js build output
+.next/
+frontend/.next/
 frontend-Test (LLM)/.next/
+out/
+frontend/out/
+frontend-Test (LLM)/out/
+
+# Compilation info
+*.tsbuildinfo
 frontend-Test (LLM)/tsconfig.tsbuildinfo
 
-# Docker Compose
-.env
+# Linting & Formatting caches
+.eslintcache
+.prettiercache
+.stylelintcache
+
+# Package managers cache
+.npm/
+.yarn/
+.pnpm-store/
+pnpm-lock.yaml
+yarn-error.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Vercel Deployment configuration
+.vercel
+
+# ------------------------------------------------------------------------------
+# 5. IDEs & Editors Configuration
+# ------------------------------------------------------------------------------
+# Visual Studio Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+*.code-workspace
+
+# JetBrains (IntelliJ, WebStorm, RustRover)
+.idea/
+*.iml
+*.iws
+
+# Xcode / Visual Studio (Windows)
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ------------------------------------------------------------------------------
+# 6. Docker, Databases, & Data Volumes
+# ------------------------------------------------------------------------------
+# Persistent DB folders mapping (if mapped locally outside named volumes)
+postgres-data/
+pgdata/
+redis-data/
+*.db
+*.sqlite
+
+# Large LLM Model files (Weights)
 models/*.gguf
+models/**/*.gguf
+*.bin
+*.onnx
+
+# ------------------------------------------------------------------------------
+# 7. Testing & Logs
+# ------------------------------------------------------------------------------
+# Coverage directory
+coverage/
+frontend/coverage/
+
+# Log files
+*.log
+logs/
+temp/
+tmp/
+CORTEX_*
+verify_security_spec.ts
+pull_request_summary.md

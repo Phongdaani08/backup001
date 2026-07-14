@@ -42,7 +42,7 @@ pub async fn find_user_for_auth(pool: &PgPool, email: &str) -> Result<Option<Use
     Ok(row.map(|r| UserAuthData {
         id: r.id,
         email: r.email,
-        password_hash: r.password_hash,
+        password_hash: Some(r.password_hash),
         name: r.name,
         failed_login_attempts: r.failed_login_attempts,
         lockout_until: r.lockout_until,

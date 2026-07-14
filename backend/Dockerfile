@@ -14,6 +14,10 @@ RUN mkdir src \
 
 COPY migrations ./migrations
 COPY src ./src
+COPY .sqlx ./.sqlx
+
+ENV SQLX_OFFLINE=true
+
 RUN touch src/main.rs && cargo build --release
 
 FROM debian:bookworm-slim

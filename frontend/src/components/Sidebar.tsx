@@ -275,6 +275,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editTitle, setEditTitle] = React.useState("");
   const [hoveredItemId, setHoveredItemId] = React.useState<string | null>(null);
+  const [hoveredMenuPath, setHoveredMenuPath] = React.useState<string | null>(null);
 
   const chatMessages = useChatStore((state) => state.messages);
   const chatSessionId = useChatStore((state) => state.currentSessionId);
@@ -435,6 +436,28 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
   // Determine user role label
   const userRole = isAdmin ? 'ADMINISTRATOR' : 'USER';
 
+  const getLinkClass = (path: string) => {
+    const isActive = currentPath === path || (path !== '/dashboard' && currentPath.startsWith(path));
+    const isHovered = hoveredMenuPath === path;
+    return `flex w-full items-center gap-3 rounded-lg py-3 transition-colors group ${
+      collapsed ? 'px-0 justify-center' : 'px-4'
+    } ${
+      isActive
+        ? 'bg-slate-100 font-semibold text-[#091b39]'
+        : isHovered
+        ? 'bg-slate-100/70 text-[#091b39]'
+        : 'text-slate-600'
+    }`;
+  };
+
+  const getIconClass = (path: string) => {
+    const isActive = currentPath === path || (path !== '/dashboard' && currentPath.startsWith(path));
+    const isHovered = hoveredMenuPath === path;
+    return `h-5 w-5 shrink-0 transition-colors ${
+      isActive || isHovered ? 'text-[#091b39]' : 'text-slate-500'
+    }`;
+  };
+
   return (
     <aside
       className={`h-screen sticky top-0 z-40 flex flex-col border-r border-slate-300 bg-white transition-all duration-300 ${
@@ -498,48 +521,74 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
             {/* ---------------- SHARED MENU (Dashboard เห็นทุกคน) ---------------- */}
             <Link
               href="/dashboard"
-              className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors ${
-                collapsed ? 'px-0 justify-center' : 'px-4'
-              } ${
-                currentPath === '/dashboard'
-                  ? 'bg-slate-100 font-medium text-slate-900'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
+              className={getLinkClass('/dashboard')}
+              onMouseEnter={() => setHoveredMenuPath('/dashboard')}
+              onMouseLeave={() => setHoveredMenuPath(null)}
             >
-              <LayoutDashboard className="h-5 w-5 shrink-0 text-slate-500" />
+              <LayoutDashboard className={getIconClass('/dashboard')} />
               {!collapsed && <span className="text-base font-normal leading-6">Dashboards</span>}
             </Link>
             
             {/* ---------------- ADMIN SPECIFIC MENU (เห็นเฉพาะ Admin) ---------------- */}
             {isAdmin && (
               <>
-                <Link href="/knowledge-base" className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors text-slate-600 hover:bg-slate-50 ${collapsed ? 'px-0 justify-center' : 'px-4'}`}>
-                  <BookOpen className="h-5 w-5 shrink-0 text-slate-500" />
+                <Link
+                  href="/knowledge-base"
+                  className={getLinkClass('/knowledge-base')}
+                  onMouseEnter={() => setHoveredMenuPath('/knowledge-base')}
+                  onMouseLeave={() => setHoveredMenuPath(null)}
+                >
+                  <BookOpen className={getIconClass('/knowledge-base')} />
                   {!collapsed && <span className="text-base font-normal leading-6">Knowledge Base</span>}
                 </Link>
 
-                <Link href="/users" className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors text-slate-600 hover:bg-slate-50 ${collapsed ? 'px-0 justify-center' : 'px-4'}`}>
-                  <Users className="h-5 w-5 shrink-0 text-slate-500" />
+                <Link
+                  href="/users"
+                  className={getLinkClass('/users')}
+                  onMouseEnter={() => setHoveredMenuPath('/users')}
+                  onMouseLeave={() => setHoveredMenuPath(null)}
+                >
+                  <Users className={getIconClass('/users')} />
                   {!collapsed && <span className="text-base font-normal leading-6">User Management</span>}
                 </Link>
 
-                <Link href="/roles" className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors text-slate-600 hover:bg-slate-50 ${collapsed ? 'px-0 justify-center' : 'px-4'}`}>
-                  <Shield className="h-5 w-5 shrink-0 text-slate-500" />
+                <Link
+                  href="/roles"
+                  className={getLinkClass('/roles')}
+                  onMouseEnter={() => setHoveredMenuPath('/roles')}
+                  onMouseLeave={() => setHoveredMenuPath(null)}
+                >
+                  <Shield className={getIconClass('/roles')} />
                   {!collapsed && <span className="text-base font-normal leading-6">Roles</span>}
                 </Link>
 
-                <Link href="/ai-models" className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors text-slate-600 hover:bg-slate-50 ${collapsed ? 'px-0 justify-center' : 'px-4'}`}>
-                  <Bot className="h-5 w-5 shrink-0 text-slate-500" />
+                <Link
+                  href="/ai-models"
+                  className={getLinkClass('/ai-models')}
+                  onMouseEnter={() => setHoveredMenuPath('/ai-models')}
+                  onMouseLeave={() => setHoveredMenuPath(null)}
+                >
+                  <Bot className={getIconClass('/ai-models')} />
                   {!collapsed && <span className="text-base font-normal leading-6">AI Models</span>}
                 </Link>
 
-                <Link href="/audit-logs" className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors text-slate-600 hover:bg-slate-50 ${collapsed ? 'px-0 justify-center' : 'px-4'}`}>
-                  <FileText className="h-5 w-5 shrink-0 text-slate-500" />
+                <Link
+                  href="/audit-logs"
+                  className={getLinkClass('/audit-logs')}
+                  onMouseEnter={() => setHoveredMenuPath('/audit-logs')}
+                  onMouseLeave={() => setHoveredMenuPath(null)}
+                >
+                  <FileText className={getIconClass('/audit-logs')} />
                   {!collapsed && <span className="text-base font-normal leading-6">Audit Logs</span>}
                 </Link>
 
-                <Link href="/usage-analytics" className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors text-slate-600 hover:bg-slate-50 ${collapsed ? 'px-0 justify-center' : 'px-4'}`}>
-                  <BarChart className="h-5 w-5 shrink-0 text-slate-500" />
+                <Link
+                  href="/usage-analytics"
+                  className={getLinkClass('/usage-analytics')}
+                  onMouseEnter={() => setHoveredMenuPath('/usage-analytics')}
+                  onMouseLeave={() => setHoveredMenuPath(null)}
+                >
+                  <BarChart className={getIconClass('/usage-analytics')} />
                   {!collapsed && <span className="text-base font-normal leading-6">Usage Analytics</span>}
                 </Link>
               </>
@@ -692,11 +741,21 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className={`flex w-full items-center gap-3 rounded-lg py-3 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700 border-t border-slate-200 cursor-pointer ${
+            onMouseEnter={() => setHoveredMenuPath('/settings')}
+            onMouseLeave={() => setHoveredMenuPath(null)}
+            className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors group border-t border-slate-200 cursor-pointer ${
               collapsed ? 'px-0 justify-center' : 'px-4'
+            } ${
+              settingsOpen
+                ? 'bg-slate-100 font-semibold text-[#091b39]'
+                : hoveredMenuPath === '/settings'
+                ? 'bg-slate-100/70 text-[#091b39]'
+                : 'text-slate-600'
             }`}
           >
-            <Settings className="h-5 w-5 shrink-0" />
+            <Settings className={`h-5 w-5 shrink-0 transition-colors ${
+              settingsOpen || hoveredMenuPath === '/settings' ? 'text-[#091b39]' : 'text-slate-500'
+            }`} />
             {!collapsed && (
               <span className="text-base font-normal leading-6 text-left">
                 {t('settings') || 'Settings'}
@@ -708,15 +767,11 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
           {isAdmin && (
             <Link
               href="/data-sources"
-              className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors cursor-pointer ${
-                collapsed ? 'px-0 justify-center' : 'px-4'
-              } ${
-                currentPath === '/data-sources'
-                  ? 'bg-slate-100 font-medium text-slate-900'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
+              className={getLinkClass('/data-sources')}
+              onMouseEnter={() => setHoveredMenuPath('/data-sources')}
+              onMouseLeave={() => setHoveredMenuPath(null)}
             >
-              <Database className="h-5 w-5 shrink-0 text-slate-500" />
+              <Database className={getIconClass('/data-sources')} />
               {!collapsed && <span className="text-base font-normal leading-6">Data Sources</span>}
             </Link>
           )}
@@ -724,11 +779,19 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
           {/* Support */}
           <button
             type="button"
-            className={`flex w-full items-center gap-3 rounded-lg py-3 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700 cursor-pointer ${
+            onMouseEnter={() => setHoveredMenuPath('/support')}
+            onMouseLeave={() => setHoveredMenuPath(null)}
+            className={`flex w-full items-center gap-3 rounded-lg py-3 transition-colors group cursor-pointer ${
               collapsed ? 'px-0 justify-center' : 'px-4'
+            } ${
+              hoveredMenuPath === '/support'
+                ? 'bg-slate-100/70 text-[#091b39]'
+                : 'text-slate-600'
             }`}
           >
-            <HelpCircle className="h-5 w-5 shrink-0" />
+            <HelpCircle className={`h-5 w-5 shrink-0 transition-colors ${
+              hoveredMenuPath === '/support' ? 'text-[#091b39]' : 'text-slate-500'
+            }`} />
             {!collapsed && (
               <span className="text-base font-normal leading-6">
                 {t('support') || 'Support'}
