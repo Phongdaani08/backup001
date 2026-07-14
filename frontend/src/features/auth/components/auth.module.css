@@ -1,0 +1,74 @@
+/* ---------------------------------------------------------------------------
+ * Auth presentation styles.
+ * Only visual concerns live here (background pattern, entrance + error motion).
+ * Layout/spacing stays as Tailwind utilities in the components, and no styling
+ * is mixed into the business-logic layer.
+ * ------------------------------------------------------------------------- */
+
+/* Subtle enterprise grid backdrop behind the auth card. */
+.backdrop {
+  position: relative;
+  isolation: isolate;
+}
+
+.backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 42%, #000 30%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 42%, #000 30%, transparent 78%);
+  opacity: 0.6;
+}
+
+/* Card entrance animation. */
+.cardEnter {
+  animation: auth-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered fade for individual rows inside the card. */
+.stagger > * {
+  animation: auth-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger > *:nth-child(2) { animation-delay: 0.1s; }
+.stagger > *:nth-child(3) { animation-delay: 0.15s; }
+.stagger > *:nth-child(4) { animation-delay: 0.2s; }
+.stagger > *:nth-child(5) { animation-delay: 0.25s; }
+.stagger > *:nth-child(6) { animation-delay: 0.3s; }
+
+/* Error banner: fade in and shake to draw attention. */
+.errorEnter {
+  animation: auth-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes auth-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-shake {
+  0% { transform: translateX(0); opacity: 0; }
+  25% { transform: translateX(-4px); opacity: 1; }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardEnter,
+  .stagger > *,
+  .errorEnter {
+    animation: none;
+  }
+}

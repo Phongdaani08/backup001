@@ -1,0 +1,220 @@
+use sqlx::{PgPool, Row};
+use uuid::Uuid;
+
+use super::{Conversation, Message, MessageContent, MessageRole};
+use crate::{
+    agent::{AgentState, AgentStepKind},
+    error::AppError,
+    llm::{LlmMessage, Role as LlmRole},
+};
+
+const HISTORY_LIMIT: i64 = 20;
+
+const HISTORY_MESSAGE_CHAR_CAP: usize = 800;
+
+pub struct ConversationStore {
+    pool: PgPool,
+}
+
+impl ConversationStore {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+
+    pub fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+
+    pub async fn create(
+        &self,
+        user_id: Uuid,
+        title: &str,
+        active_database_ids: &[Uuid],
+    ) -> Result<Uuid, AppError> {
+        let row = sqlx::query(
+            "INSERT INTO conversations (user_id, title, active_database_ids) VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(user_id)
+        .bind(title)
+        .bind(active_database_ids)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(crate::error::DbError::Sqlx)?;
+        Ok(row.try_get("id").map_err(crate::error::DbError::Sqlx)?)
+    }
+
+    pub async fn append_message(
+        &self,
+        conversation_id: Uuid,
+        role: MessageRole,
+        content: &MessageContent,
+    ) -> Result<Uuid, AppError> {
+        let role_str = match role {
+            MessageRole::User => "user",
+            MessageRole::Assistant => "assistant",
+            MessageRole::System => "system",
+            MessageRole::Tool => "tool",
+        };
+        let content_json = serde_json::to_value(content).map_err(|e| AppError::Other(e.into()))?;
+
+        let row = sqlx::query("INSERT INTO messages (conversation_id, role, content) VALUES ($1, $2, $3) RETURNING id")
+            .bind(conversation_id)
+            .bind(role_str)
+            .bind(content_json)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(crate::error::DbError::Sqlx)?;
+
+        sqlx::query("UPDATE conversations SET updated_at = now() WHERE id = $1")
+            .bind(conversation_id)
+            .execute(&self.pool)
+            .await
+            .map_err(crate::error::DbError::Sqlx)?;
+
+        Ok(row.try_get("id").map_err(crate::error::DbError::Sqlx)?)
+    }
+
+    /// Persists the full agent run (every step, for later inspection/audit)
+    /// and appends its final answer as an assistant message in the thread.
+    pub async fn recent_history(&self, conversation_id: Uuid) -> Result<Vec<LlmMessage>, AppError> {
+        let rows = sqlx::query(
+            "SELECT role, content FROM messages WHERE conversation_id = $1 ORDER BY created_at DESC LIMIT $2",
+        )
+        .bind(conversation_id)
+        .bind(HISTORY_LIMIT)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(crate::error::DbError::Sqlx)?;
+
+        let mut turns = Vec::new();
+        for row in rows.into_iter().rev() {
+            // oldest first
+            let role_str: String = row.try_get("role").map_err(crate::error::DbError::Sqlx)?;
+            let content_json: serde_json::Value = row
+                .try_get("content")
+                .map_err(crate::error::DbError::Sqlx)?;
+            let content: MessageContent = match serde_json::from_value(content_json) {
+                Ok(c) => c,
+                Err(_) => continue, // skip anything that doesn't deserialize rather than fail the whole run
+            };
+
+            let Some(mut text) = condense_message_content(&content) else {
+                continue;
+            };
+            if text.len() > HISTORY_MESSAGE_CHAR_CAP {
+                text.truncate(HISTORY_MESSAGE_CHAR_CAP);
+                text.push_str(" […]");
+            }
+
+            let role = match role_str.as_str() {
+                "user" => LlmRole::User,
+                _ => LlmRole::Assistant, // system/tool rows don't carry conversational content by this point
+            };
+            turns.push(LlmMessage {
+                role,
+                content: text,
+            });
+        }
+
+        Ok(turns)
+    }
+
+    pub async fn save_agent_result(&self, state: &AgentState) -> Result<(), AppError> {
+        let status_str = format!("{:?}", state.status);
+        let steps_json =
+            serde_json::to_value(&state.steps).map_err(|e| AppError::Other(e.into()))?;
+
+        sqlx::query("INSERT INTO agent_runs (id, conversation_id, user_query, status, steps) VALUES ($1, $2, $3, $4, $5)")
+            .bind(state.id)
+            .bind(state.conversation_id)
+            .bind(&state.user_query)
+            .bind(status_str)
+            .bind(steps_json)
+            .execute(&self.pool)
+            .await
+            .map_err(crate::error::DbError::Sqlx)?;
+
+        self.append_message(
+            state.conversation_id,
+            MessageRole::Assistant,
+            &MessageContent::AgentTrace(state.steps.clone()),
+        )
+        .await?;
+
+        Ok(())
+    }
+
+    pub async fn get(&self, id: Uuid) -> Result<Conversation, AppError> {
+        let convo_row = sqlx::query("SELECT * FROM conversations WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(crate::error::DbError::Sqlx)?
+            .ok_or_else(|| AppError::NotFound(format!("conversation {id}")))?;
+
+        let message_rows = sqlx::query(
+            "SELECT * FROM messages WHERE conversation_id = $1 ORDER BY created_at ASC",
+        )
+        .bind(id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(crate::error::DbError::Sqlx)?;
+
+        let messages = message_rows
+            .into_iter()
+            .map(|row| {
+                let role_str: String = row.try_get("role")?;
+                let role = match role_str.as_str() {
+                    "user" => MessageRole::User,
+                    "assistant" => MessageRole::Assistant,
+                    "system" => MessageRole::System,
+                    _ => MessageRole::Tool,
+                };
+                let content_json: serde_json::Value = row.try_get("content")?;
+                let content: MessageContent = serde_json::from_value(content_json)
+                    .map_err(|e| sqlx::Error::Decode(Box::new(e)))?;
+                Ok(Message {
+                    id: row.try_get("id")?,
+                    role,
+                    content,
+                    created_at: row.try_get("created_at")?,
+                })
+            })
+            .collect::<Result<Vec<_>, sqlx::Error>>()
+            .map_err(crate::error::DbError::Sqlx)?;
+
+        Ok(Conversation {
+            id: convo_row
+                .try_get("id")
+                .map_err(crate::error::DbError::Sqlx)?,
+            user_id: convo_row
+                .try_get("user_id")
+                .map_err(crate::error::DbError::Sqlx)?,
+            title: convo_row
+                .try_get("title")
+                .map_err(crate::error::DbError::Sqlx)?,
+            active_database_ids: convo_row
+                .try_get("active_database_ids")
+                .map_err(crate::error::DbError::Sqlx)?,
+            messages,
+            created_at: convo_row
+                .try_get("created_at")
+                .map_err(crate::error::DbError::Sqlx)?,
+            updated_at: convo_row
+                .try_get("updated_at")
+                .map_err(crate::error::DbError::Sqlx)?,
+        })
+    }
+}
+
+fn condense_message_content(content: &MessageContent) -> Option<String> {
+    match content {
+        MessageContent::Text(text) => Some(text.clone()),
+        MessageContent::SqlResult { explanation, .. } => Some(explanation.clone()),
+        MessageContent::AgentTrace(steps) => steps.iter().rev().find_map(|step| match &step.kind {
+            AgentStepKind::FinalAnswer { content } => Some(content.clone()),
+            _ => None,
+        }),
+        MessageContent::Error(_) => None,
+    }
+}
