@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createConversation, sendMessageStreaming } from "@/lib/api";
-import type { AgentStep } from "@/lib/types";
+import type { AgentStep, ToolProgress } from "@/lib/types";
 import AgentTrace from "@/components/AgentTrace";
 
 type Turn = {
@@ -10,11 +10,12 @@ type Turn = {
   steps: AgentStep[];
   answer: string;
   reasoning: string;
-  progress: ToolProgress[];
+  tool_progress: ToolProgress[];
   done: boolean;
 };
 // Placeholder until real auth is wired up.
 const DEV_USER_ID = "00000000-0000-0000-0000-000000000001";
+const STORAGE_KEY = "text2sql_conversation_id";
 
 export default function ChatPage() {
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -37,7 +38,10 @@ export default function ChatPage() {
 
     setInput("");
     setSending(true);
-    setTurns((prev) => [...prev, { question, steps: [], tool_progress:[], answer: "", done: false }]);
+    setTurns((prev) => [
+      ...prev,
+      { question, steps: [], tool_progress: [], answer: "", reasoning: "", done: false },
+    ]);
 
     try {
       await sendMessageStreaming(conversationId, question, {
@@ -114,7 +118,7 @@ export default function ChatPage() {
           onClick={() => {
             localStorage.removeItem(STORAGE_KEY);
             setTurns([]);
-            setConversationId(1);
+            setConversationId(null);
             createConversation(DEV_USER_ID, []).then((id) => {
               localStorage.setItem(STORAGE_KEY, id);
               setConversationId(id);

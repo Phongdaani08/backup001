@@ -1,4 +1,4 @@
-import type { AgentStep } from "@/lib/types";
+import type { AgentStep, RetrievedChunk } from "@/lib/types";
 import SqlResultTable from "./SqlResultTable";
 
 // Each tool maps to one of the agent's status colors, so the trace reads
@@ -24,6 +24,19 @@ function toolLabel(toolName: string): string {
       return "Running query";
     default:
       return toolName;
+  }
+}
+
+function chunkLabel(source: RetrievedChunk["source"]): string {
+  switch (source.kind) {
+    case "TableSchema":
+      return source.table_name;
+    case "ColumnDescription":
+      return `${source.table_name}.${source.column_name}`;
+    case "QueryExample":
+      return source.question;
+    case "Documentation":
+      return source.doc_id;
   }
 }
 
@@ -53,26 +66,18 @@ export default function AgentTrace({ steps, live }: { steps: AgentStep[]; live?:
         }
 
         if (k.kind === "ToolResult") {
+          const result = k.result;
 
-        const result = k.result as { tool: string } & Record<string, unknown>;
-          {/* if (result.tool === "QueryResult") { */}
-          {/*   return ( */}
-          {/*     <div key={i} className="pl-3"> */}
-          {/*       <SqlResultTable result={(result as any)[0]} /> */}
-          {/*     </div> */}
-          {/*   ); */}
-          {/* } */}
-        if (result.tool === "QueryResult") {
-          return (
-            <div key={i} className="pl-3">
-              <SqlResultTable result={result.result} />
-            </div>
-          );
-        }
+          if (result.tool === "QueryResult") {
+            return (
+              <div key={i} className="pl-3">
+                <SqlResultTable result={result.result} />
+              </div>
+            );
+          }
           if (result.tool === "GeneratedSql") {
             return (
               <pre key={i} className="ml-3 rounded-md bg-panel border border-line px-3 py-2 text-xs font-mono text-amber/90 overflow-x-auto">
-                {/* {(result as any)[0]} */}
                 {result.sql}
               </pre>
             );
@@ -80,59 +85,35 @@ export default function AgentTrace({ steps, live }: { steps: AgentStep[]; live?:
           if (result.tool === "Error") {
             return (
               <p key={i} className="pl-3 text-sm text-rose">
-               {result.message}
-                {/* {(result as any)[0]} */}
+                {result.message}
               </p>
             );
           }
-          return null; // schema chunks / validation results are retrieval plumbing, not worth showing
+          if (result.tool === "SchemaChunks") {
+            const chunks = result.chunks;
+            return (
+              <div key={i} className="pl-3 space-y-1">
+                <p className="text-xs text-fog">Retrieved schema:</p>
+
+                {chunks.map((chunk, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-md bg-panel border border-line px-3 py-2 text-xs"
+                  >
+                    <div className="font-mono text-violet">{chunkLabel(chunk.source)}</div>
+                    <div className="text-mist">{chunk.content}</div>
+                    <div className="text-fog">score: {chunk.score.toFixed(3)}</div>
+                  </div>
+                ))}
+              </div>
+            );
+          }
+          return null; // validation results are retrieval plumbing, not worth showing
         }
 
         if (k.kind === "FinalAnswer") {
-          {/* return ( */}
-          {/*   <p key={i} className="text-mist leading-relaxed"> */}
-          {/*     {k.content} */}
-          {/*   </p> */}
-          {/* ); */}
           return null;
         }
-
-if (result.tool === "SchemaChunks") {
-  const chunks = result.chunks as {
-    content: string;
-    source: {
-      table_name: string;
-    };
-    score: number;
-  }[];
-
-  return (
-    <div key={i} className="pl-3 space-y-1">
-      <p className="text-xs text-fog">
-        Retrieved schema:
-      </p>
-
-      {chunks.map((chunk, idx) => (
-        <div
-          key={idx}
-          className="rounded-md bg-panel border border-line px-3 py-2 text-xs"
-        >
-          <div className="font-mono text-violet">
-            {chunk.source.table_name}
-          </div>
-
-          <div className="text-mist">
-            {chunk.content}
-          </div>
-
-          <div className="text-fog">
-            score: {chunk.score.toFixed(3)}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
         return null;
       })}

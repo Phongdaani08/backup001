@@ -1,4 +1,4 @@
-import type { AgentStep, Conversation } from "./types";
+import type { AgentStep, Conversation, ToolProgress } from "./types";
 
 // The browser talks to the Rust backend directly rather than through Next's
 // `/backend` rewrite. That rewrite is convenient for normal request/response

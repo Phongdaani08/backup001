@@ -7,3 +7,10 @@ backend/target/
 frontend/node_modules/
 frontend/.next/
 frontend/out/
+frontend-Test (LLM)/node_modules/
+frontend-Test (LLM)/.next/
+frontend-Test (LLM)/tsconfig.tsbuildinfo
+
+# Docker Compose
+.env
+models/*.gguf

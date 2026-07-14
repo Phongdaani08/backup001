@@ -1,0 +1,140 @@
+services:
+  # -- Rust backend's own metadata/RAG store (pgvector) -----------------------
+  postgres-backend:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: text2sql
+    volumes:
+      - postgres-backend-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # -- frontend/'s own auth database (users, sessions, RBAC) ------------------
+  postgres-frontend:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: genbi
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: genbi
+    volumes:
+      - postgres-frontend-data:/var/lib/postgresql/data
+      - ./frontend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U genbi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # -- LLM inference servers backend/ talks to ---------------------------------
+  # Drop GGUF model files into ./models and point the *_MODEL_FILE vars at
+  # them (see .env.example). Chat and embedding models are always different
+  # weights, hence two separate servers.
+  llama-chat:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: ["-m", "/models/${LLAMA_CHAT_MODEL_FILE:-chat-model.gguf}", "--host", "0.0.0.0", "--port", "8080"]
+    volumes:
+      - ./models:/models:ro
+    ports:
+      - "8082:8080"
+
+  llama-embedding:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: ["-m", "/models/${LLAMA_EMBEDDING_MODEL_FILE:-embedding-model.gguf}", "--embedding", "--host", "0.0.0.0", "--port", "8080"]
+    volumes:
+      - ./models:/models:ro
+    ports:
+      - "8083:8080"
+
+  # -- Rust text2sql API --------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+    environment:
+      BIND_ADDR: 0.0.0.0:9080
+      APP_DATABASE_URL: postgres://postgres:postgres@postgres-backend:5432/text2sql
+      LLAMA_CHAT_URL: http://llama-chat:8080
+      LLAMA_EMBEDDING_URL: http://llama-embedding:8080
+      RUST_LOG: info
+    ports:
+      - "9080:9080"
+    depends_on:
+      postgres-backend:
+        condition: service_healthy
+      llama-chat:
+        condition: service_started
+      llama-embedding:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # -- Main Next.js app (auth, dashboard, chat shell) --------------------------
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_SESSION_IDLE_MS: ${NEXT_PUBLIC_SESSION_IDLE_MS:-60000}
+        NEXT_PUBLIC_DEFAULT_WORKSPACE_ID: ${NEXT_PUBLIC_DEFAULT_WORKSPACE_ID:-mock-workspace-sales-123}
+    environment:
+      DATABASE_URL: postgresql://genbi:password@postgres-frontend:5432/genbi
+      REDIS_URL: redis://redis:6379
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-only-change-me-2f9e6c1a4b8d47f0}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DEFAULT_WORKSPACE_ID: ${NEXT_PUBLIC_DEFAULT_WORKSPACE_ID:-mock-workspace-sales-123}
+      NEXT_PUBLIC_DEFAULT_WORKSPACE_ID: ${NEXT_PUBLIC_DEFAULT_WORKSPACE_ID:-mock-workspace-sales-123}
+      NEXT_PUBLIC_SESSION_IDLE_MS: ${NEXT_PUBLIC_SESSION_IDLE_MS:-60000}
+      AUTH_DEMO_EMAIL: ${AUTH_DEMO_EMAIL:-admin@company.com}
+      AUTH_DEMO_PASSWORD: ${AUTH_DEMO_PASSWORD:-command-center}
+      # Points at a "Core Backend" that isn't part of this repo/compose file
+      # yet — the /api/[...path] BFF proxy route will fail until a real
+      # service is reachable here.
+      FASTAPI_CORE_URL: ${FASTAPI_CORE_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres-frontend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # -- Thin test UI that talks directly to backend/ ----------------------------
+  frontend-test-llm:
+    build:
+      context: "./frontend-Test (LLM)"
+      args:
+        # Read directly by the browser, so it must point at a host-reachable
+        # address, not the internal docker-network service name.
+        NEXT_PUBLIC_BACKEND_URL: http://localhost:9080
+    environment:
+      BACKEND_URL: http://backend:9080
+    ports:
+      - "3001:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres-backend-data:
+  postgres-frontend-data:
