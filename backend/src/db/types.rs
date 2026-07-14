@@ -69,7 +69,9 @@ pub struct QueryResult {
 /// Belongs at the type/execution boundary, not left to prompting alone.
 pub fn contains_write_operation(sql: &str) -> bool {
     let upper = sql.to_uppercase();
-    ["INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "TRUNCATE", "GRANT", "REVOKE"]
-        .iter()
-        .any(|kw| upper.contains(kw))
+    [
+        "INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "TRUNCATE", "GRANT", "REVOKE",
+    ]
+    .iter()
+    .any(|kw| upper.contains(kw))
 }

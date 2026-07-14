@@ -8,7 +8,12 @@ use super::{ChunkSource, EmbeddedItem, RetrievedChunk, VectorFilter};
 #[async_trait]
 pub trait VectorStore: Send + Sync {
     async fn upsert(&self, items: Vec<EmbeddedItem>) -> Result<(), RagError>;
-    async fn search(&self, query_embedding: Vec<f32>, top_k: usize, filter: Option<VectorFilter>) -> Result<Vec<RetrievedChunk>, RagError>;
+    async fn search(
+        &self,
+        query_embedding: Vec<f32>,
+        top_k: usize,
+        filter: Option<VectorFilter>,
+    ) -> Result<Vec<RetrievedChunk>, RagError>;
 }
 
 /// Stores embeddings alongside the app's own metadata using the pgvector
@@ -24,7 +29,11 @@ impl PgVectorStore {
 }
 
 fn to_pgvector_literal(embedding: &[f32]) -> String {
-    let joined = embedding.iter().map(|f| f.to_string()).collect::<Vec<_>>().join(",");
+    let joined = embedding
+        .iter()
+        .map(|f| f.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
     format!("[{joined}]")
 }
 
@@ -33,7 +42,8 @@ impl VectorStore for PgVectorStore {
     async fn upsert(&self, items: Vec<EmbeddedItem>) -> Result<(), RagError> {
         let mut tx = self.pool.begin().await?;
         for item in items {
-            let source_json = serde_json::to_value(&item.source).map_err(|e| RagError::Embedding(e.to_string()))?;
+            let source_json = serde_json::to_value(&item.source)
+                .map_err(|e| RagError::Embedding(e.to_string()))?;
             let vector_literal = to_pgvector_literal(&item.embedding);
 
             sqlx::query(
@@ -58,7 +68,12 @@ impl VectorStore for PgVectorStore {
         Ok(())
     }
 
-    async fn search(&self, query_embedding: Vec<f32>, top_k: usize, filter: Option<VectorFilter>) -> Result<Vec<RetrievedChunk>, RagError> {
+    async fn search(
+        &self,
+        query_embedding: Vec<f32>,
+        top_k: usize,
+        filter: Option<VectorFilter>,
+    ) -> Result<Vec<RetrievedChunk>, RagError> {
         let vector_literal = to_pgvector_literal(&query_embedding);
 
         let rows = if let Some(ids) = filter.and_then(|f| f.database_ids) {
@@ -96,8 +111,13 @@ impl VectorStore for PgVectorStore {
                 let content: String = row.try_get("content")?;
                 let source_json: serde_json::Value = row.try_get("source")?;
                 let score: f64 = row.try_get("score")?;
-                let source: ChunkSource = serde_json::from_value(source_json).map_err(|e| sqlx::Error::Decode(Box::new(e)))?;
-                Ok(RetrievedChunk { content, source, score: score as f32 })
+                let source: ChunkSource = serde_json::from_value(source_json)
+                    .map_err(|e| sqlx::Error::Decode(Box::new(e)))?;
+                Ok(RetrievedChunk {
+                    content,
+                    source,
+                    score: score as f32,
+                })
             })
             .collect::<Result<Vec<_>, sqlx::Error>>()
             .map_err(RagError::from)

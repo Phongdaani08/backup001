@@ -1,5 +1,5 @@
-use uuid::Uuid;
 use sqlx::PgPool;
+use uuid::Uuid;
 
 pub async fn log_audit(
     pool: &PgPool,

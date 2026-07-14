@@ -23,10 +23,22 @@ pub struct RetrievedChunk {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind")]
 pub enum ChunkSource {
-    TableSchema { database_id: Uuid, table_name: String },
-    ColumnDescription { database_id: Uuid, table_name: String, column_name: String },
-    QueryExample { question: String, sql: String },
-    Documentation { doc_id: Uuid },
+    TableSchema {
+        database_id: Uuid,
+        table_name: String,
+    },
+    ColumnDescription {
+        database_id: Uuid,
+        table_name: String,
+        column_name: String,
+    },
+    QueryExample {
+        question: String,
+        sql: String,
+    },
+    Documentation {
+        doc_id: Uuid,
+    },
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

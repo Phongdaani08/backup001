@@ -1,6 +1,6 @@
-use std::sync::Arc;
+use chrono::{Duration, Utc};
 use dashmap::DashMap;
-use chrono::{Utc, Duration};
+use std::sync::Arc;
 use tracing::warn;
 
 #[derive(Clone)]
@@ -48,7 +48,10 @@ impl SessionStore {
                 }
             }
             Err(e) => {
-                warn!("Invalid Redis URL {}: {}. Falling back to InMemoryStore.", redis_url, e);
+                warn!(
+                    "Invalid Redis URL {}: {}. Falling back to InMemoryStore.",
+                    redis_url, e
+                );
             }
         }
 
@@ -86,13 +89,21 @@ impl SessionStore {
         }
     }
 
-    pub async fn set_session(&self, token: &str, session_json: &str, ttl_seconds: usize) -> Result<(), String> {
+    pub async fn set_session(
+        &self,
+        token: &str,
+        session_json: &str,
+        ttl_seconds: usize,
+    ) -> Result<(), String> {
         match &*self.backend {
             SessionBackend::Redis(client) => {
                 if let Ok(mut conn) = client.get_async_connection().await {
                     use redis::AsyncCommands;
                     let key = format!("session:{}", token);
-                    if let Err(e) = conn.set_ex::<_, _, ()>(&key, session_json, ttl_seconds as u64).await {
+                    if let Err(e) = conn
+                        .set_ex::<_, _, ()>(&key, session_json, ttl_seconds as u64)
+                        .await
+                    {
                         return Err(e.to_string());
                     }
                     return Ok(());
@@ -101,7 +112,9 @@ impl SessionStore {
             }
             SessionBackend::InMemory(store) => {
                 let expires_at = Utc::now() + Duration::seconds(ttl_seconds as i64);
-                store.sessions.insert(token.to_string(), (session_json.to_string(), expires_at));
+                store
+                    .sessions
+                    .insert(token.to_string(), (session_json.to_string(), expires_at));
                 Ok(())
             }
         }
@@ -128,7 +141,12 @@ impl SessionStore {
     }
 
     // Rate limiting: returns (current_count, is_blocked, remaining_time_seconds)
-    pub async fn check_rate_limit(&self, key: &str, max_requests: u32, window_seconds: i64) -> (u32, bool, i64) {
+    pub async fn check_rate_limit(
+        &self,
+        key: &str,
+        max_requests: u32,
+        window_seconds: i64,
+    ) -> (u32, bool, i64) {
         let redis_key = format!("ratelimit:{}", key);
         match &*self.backend {
             SessionBackend::Redis(client) => {
@@ -145,7 +163,8 @@ impl SessionStore {
                             (val + 1, false, 0)
                         }
                         None => {
-                            let _: Result<(), _> = conn.set_ex(&redis_key, 1, window_seconds as u64).await;
+                            let _: Result<(), _> =
+                                conn.set_ex(&redis_key, 1, window_seconds as u64).await;
                             (1, false, 0)
                         }
                     }
@@ -159,7 +178,12 @@ impl SessionStore {
         }
     }
 
-    fn check_rate_limit_in_memory(&self, key: &str, max_requests: u32, window_seconds: i64) -> (u32, bool, i64) {
+    fn check_rate_limit_in_memory(
+        &self,
+        key: &str,
+        max_requests: u32,
+        window_seconds: i64,
+    ) -> (u32, bool, i64) {
         if let SessionBackend::InMemory(store) = &*self.backend {
             let now = Utc::now();
             if let Some(mut entry) = store.rate_limits.get_mut(key) {

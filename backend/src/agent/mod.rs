@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{db::QueryResult, rag::RetrievedChunk, llm::LlmMessage};
+use crate::{db::QueryResult, llm::LlmMessage, rag::RetrievedChunk};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentState {

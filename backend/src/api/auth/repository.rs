@@ -1,6 +1,6 @@
-use uuid::Uuid;
-use sqlx::{PgPool, Postgres, Transaction};
 use chrono::{DateTime, Utc};
+use sqlx::{PgPool, Postgres, Transaction};
+use uuid::Uuid;
 
 pub struct UserAuthData {
     pub id: Uuid,
@@ -31,7 +31,10 @@ pub async fn find_user_by_email(pool: &PgPool, email: &str) -> Result<Option<Uui
     Ok(row.map(|r| r.id))
 }
 
-pub async fn find_user_for_auth(pool: &PgPool, email: &str) -> Result<Option<UserAuthData>, sqlx::Error> {
+pub async fn find_user_for_auth(
+    pool: &PgPool,
+    email: &str,
+) -> Result<Option<UserAuthData>, sqlx::Error> {
     let row = sqlx::query!(
         "SELECT id, email, password_hash, name, failed_login_attempts, lockout_until, is_active FROM users WHERE email = $1",
         email
@@ -201,7 +204,10 @@ pub async fn create_database_session(
     Ok(())
 }
 
-pub async fn revoke_database_session(pool: &PgPool, session_token: &str) -> Result<(), sqlx::Error> {
+pub async fn revoke_database_session(
+    pool: &PgPool,
+    session_token: &str,
+) -> Result<(), sqlx::Error> {
     sqlx::query!(
         "UPDATE sessions SET revoked_at = NOW() WHERE session_token = $1",
         session_token
@@ -258,7 +264,9 @@ pub async fn cleanup_expired_reset_tokens(pool: &PgPool) {
         .await;
 }
 
-pub async fn begin_transaction(pool: &PgPool) -> Result<Transaction<'static, Postgres>, sqlx::Error> {
+pub async fn begin_transaction(
+    pool: &PgPool,
+) -> Result<Transaction<'static, Postgres>, sqlx::Error> {
     pool.begin().await
 }
 

@@ -1,6 +1,6 @@
+use super::model::SessionUser;
 use serde::{Deserialize, Serialize};
 use validator::Validate;
-use super::model::SessionUser;
 
 #[derive(Deserialize, Validate)]
 pub struct RegisterRequest {

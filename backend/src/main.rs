@@ -111,7 +111,10 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/auth/login", post(api::auth::login))
         .route("/api/auth/logout", post(api::auth::logout))
         .route("/api/auth/session", get(api::auth::session))
-        .route("/api/auth/forgot-password", post(api::auth::forgot_password))
+        .route(
+            "/api/auth/forgot-password",
+            post(api::auth::forgot_password),
+        )
         .route("/api/auth/reset-password", post(api::auth::reset_password))
         .layer(CorsLayer::permissive()) // tighten to the Next.js origin in production
         .layer(TraceLayer::new_for_http())
@@ -121,7 +124,7 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!(addr = %config.bind_addr, "listening");
     axum::serve(
         listener,
-        app.into_make_service_with_connect_info::<std::net::SocketAddr>()
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
     .await?;
 

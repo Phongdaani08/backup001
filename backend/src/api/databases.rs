@@ -1,4 +1,7 @@
-use axum::{extract::{Path, State}, Json};
+use axum::{
+    extract::{Path, State},
+    Json,
+};
 use secrecy::Secret;
 use serde::{Deserialize, Serialize};
 use sqlx::Row;
@@ -51,7 +54,11 @@ pub async fn register(
         schema_cache: None,
     };
 
-    state.db_registry.register(cfg).await.map_err(AppError::Db)?;
+    state
+        .db_registry
+        .register(cfg)
+        .await
+        .map_err(AppError::Db)?;
     reindex_one(&state, id).await?;
 
     Ok(Json(RegisterDatabaseResponse { id }))
@@ -61,7 +68,10 @@ pub async fn list(State(state): State<AppState>) -> Result<Json<Vec<Uuid>>, AppE
     Ok(Json(state.db_registry.list_ids().await))
 }
 
-pub async fn reindex(State(state): State<AppState>, Path(id): Path<Uuid>) -> Result<Json<serde_json::Value>, AppError> {
+pub async fn reindex(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, AppError> {
     reindex_one(&state, id).await?;
     Ok(Json(serde_json::json!({ "reindexed": id })))
 }
@@ -74,9 +84,15 @@ async fn reindex_one(state: &AppState, id: Uuid) -> Result<(), AppError> {
         .ok_or_else(|| AppError::NotFound(format!("database {id}")))?;
 
     let schema = executor.introspect_schema().await.map_err(AppError::Db)?;
-    let items = crate::rag::indexer::build_schema_chunks(id, &schema, state.orchestrator.llm.as_ref())
+    let items =
+        crate::rag::indexer::build_schema_chunks(id, &schema, state.orchestrator.llm.as_ref())
+            .await
+            .map_err(AppError::Rag)?;
+    state
+        .orchestrator
+        .vector_store
+        .upsert(items)
         .await
         .map_err(AppError::Rag)?;
-    state.orchestrator.vector_store.upsert(items).await.map_err(AppError::Rag)?;
     Ok(())
 }

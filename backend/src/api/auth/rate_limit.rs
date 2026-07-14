@@ -7,5 +7,7 @@ pub async fn check_rate_limit(
     max_requests: u32,
     window_seconds: i64,
 ) -> (u32, bool, i64) {
-    store.check_rate_limit(key, max_requests, window_seconds).await
+    store
+        .check_rate_limit(key, max_requests, window_seconds)
+        .await
 }

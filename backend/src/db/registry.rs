@@ -12,7 +12,9 @@ use crate::{
 };
 
 use super::{
-    mysql::MySqlExecutor, postgres::PostgresExecutor, sqlite::SqliteExecutor,
+    mysql::MySqlExecutor,
+    postgres::PostgresExecutor,
+    sqlite::SqliteExecutor,
     types::{DatabaseConnectionConfig, DatabaseKind},
     SqlExecutor,
 };
@@ -27,9 +29,11 @@ impl DatabaseRegistry {
     /// pool + executor for each. Failures on individual connections are
     /// logged, not fatal, so one bad connection string doesn't block boot.
     pub async fn bootstrap(app_pool: &PgPool) -> Result<Self, DbError> {
-        let rows = sqlx::query("SELECT id, name, kind, connection_string, schema_cache FROM database_connections")
-            .fetch_all(app_pool)
-            .await?;
+        let rows = sqlx::query(
+            "SELECT id, name, kind, connection_string, schema_cache FROM database_connections",
+        )
+        .fetch_all(app_pool)
+        .await?;
 
         let mut executors: HashMap<Uuid, Arc<dyn SqlExecutor>> = HashMap::new();
         for row in rows {
@@ -54,11 +58,16 @@ impl DatabaseRegistry {
                 Ok(executor) => {
                     executors.insert(id, executor);
                 }
-                Err(e) => tracing::warn!(database_id = %id, error = %e, "failed to connect during bootstrap"),
+                Err(e) => {
+                    tracing::warn!(database_id = %id, error = %e, "failed to connect during bootstrap")
+                }
             }
         }
 
-        Ok(Self { executors: RwLock::new(executors), app_pool: app_pool.clone() })
+        Ok(Self {
+            executors: RwLock::new(executors),
+            app_pool: app_pool.clone(),
+        })
     }
 
     async fn connect(cfg: &DatabaseConnectionConfig) -> Result<Arc<dyn SqlExecutor>, DbError> {
@@ -88,16 +97,24 @@ impl DatabaseRegistry {
     /// Re-runs schema introspection for every registered database and
     /// (re)indexes it into the vector store. Called on startup and whenever
     /// a user hits "reindex" after their schema changes.
-    pub async fn reindex_all(&self, vector_store: Arc<dyn VectorStore>, llm: Arc<dyn LlmClient>) -> Result<(), RagError> {
+    pub async fn reindex_all(
+        &self,
+        vector_store: Arc<dyn VectorStore>,
+        llm: Arc<dyn LlmClient>,
+    ) -> Result<(), RagError> {
         let ids = self.list_ids().await;
         for id in ids {
             if let Some(executor) = self.get(&id).await {
                 match executor.introspect_schema().await {
                     Ok(schema) => {
-                        let items = crate::rag::indexer::build_schema_chunks(id, &schema, llm.as_ref()).await?;
+                        let items =
+                            crate::rag::indexer::build_schema_chunks(id, &schema, llm.as_ref())
+                                .await?;
                         vector_store.upsert(items).await?;
                     }
-                    Err(e) => tracing::warn!(database_id = %id, error = %e, "schema introspection failed"),
+                    Err(e) => {
+                        tracing::warn!(database_id = %id, error = %e, "schema introspection failed")
+                    }
                 }
             }
         }

@@ -1,24 +1,32 @@
-use std::net::SocketAddr;
+use super::dto::{
+    AuthResponse, ForgotPasswordRequest, LoginRequest, RegisterRequest, ResetPasswordRequest,
+    SessionCheckResponse,
+};
+use super::service::{self, ForgotPasswordError, LoginError, ResetPasswordError};
+use crate::AppState;
 use axum::{
     extract::{ConnectInfo, State},
     http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
+use std::net::SocketAddr;
 use validator::Validate;
-use crate::AppState;
-use super::dto::{
-    RegisterRequest, LoginRequest, ForgotPasswordRequest, ResetPasswordRequest,
-    AuthResponse, SessionCheckResponse,
-};
-use super::service::{self, LoginError, ForgotPasswordError, ResetPasswordError};
 
-fn get_client_info(headers: &HeaderMap, addr: Option<SocketAddr>) -> (Option<String>, Option<String>) {
+fn get_client_info(
+    headers: &HeaderMap,
+    addr: Option<SocketAddr>,
+) -> (Option<String>, Option<String>) {
     let ip = headers
         .get("x-forwarded-for")
         .and_then(|h| h.to_str().ok())
         .map(|s| s.split(',').next().unwrap_or("").trim().to_string())
-        .or_else(|| headers.get("x-real-ip").and_then(|h| h.to_str().ok()).map(|s| s.to_string()))
+        .or_else(|| {
+            headers
+                .get("x-real-ip")
+                .and_then(|h| h.to_str().ok())
+                .map(|s| s.to_string())
+        })
         .or_else(|| addr.map(|a| a.ip().to_string()));
 
     let ua = headers
@@ -170,7 +178,14 @@ pub async fn logout(
         }
     }
 
-    let cookie_header = service::logout_user(&state.app_pool, &state.session_store, &jwt_token, ip.as_deref(), ua.as_deref()).await;
+    let cookie_header = service::logout_user(
+        &state.app_pool,
+        &state.session_store,
+        &jwt_token,
+        ip.as_deref(),
+        ua.as_deref(),
+    )
+    .await;
 
     let body_str = serde_json::to_string(&AuthResponse {
         ok: true,
@@ -187,13 +202,13 @@ pub async fn logout(
     response.into_response()
 }
 
-pub async fn session(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> impl IntoResponse {
+pub async fn session(State(state): State<AppState>, headers: HeaderMap) -> impl IntoResponse {
     let mut jwt_token = String::new();
 
-    if let Some(auth_val) = headers.get(header::AUTHORIZATION).and_then(|h| h.to_str().ok()) {
+    if let Some(auth_val) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|h| h.to_str().ok())
+    {
         if auth_val.starts_with("Bearer ") {
             jwt_token = auth_val[7..].to_string();
         }
@@ -336,7 +351,8 @@ pub async fn reset_password(
             StatusCode::OK,
             Json(AuthResponse {
                 ok: true,
-                message: "Password reset successfully. You can now login with your new password.".to_string(),
+                message: "Password reset successfully. You can now login with your new password."
+                    .to_string(),
             }),
         )
             .into_response(),

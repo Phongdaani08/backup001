@@ -1,14 +1,14 @@
-use uuid::Uuid;
-use sqlx::PgPool;
-use chrono::{Utc, Duration, DateTime};
-use crate::db::session_store::SessionStore;
-use super::model::{SessionUser, SessionData, Claims};
-use super::password::{hash_password, verify_password, hash_token};
-use super::cookie::{build_session_cookie, build_clear_cookie};
 use super::audit::log_audit;
+use super::cookie::{build_clear_cookie, build_session_cookie};
+use super::model::{Claims, SessionData, SessionUser};
+use super::password::{hash_password, hash_token, verify_password};
 use super::rate_limit::check_rate_limit;
-use super::session::{create_jwt_token, decode_jwt_token};
 use super::repository;
+use super::session::{create_jwt_token, decode_jwt_token};
+use crate::db::session_store::SessionStore;
+use chrono::{DateTime, Duration, Utc};
+use sqlx::PgPool;
+use uuid::Uuid;
 
 const MAX_FAILED_ATTEMPTS: i32 = 5;
 const LOCKOUT_DURATION_MINS: i64 = 15;
@@ -146,7 +146,11 @@ pub async fn login_user(
     }
 
     // 5. Verify Password
-    let is_valid = user.password_hash.as_deref().map(|h| verify_password(password, h)).unwrap_or(false);
+    let is_valid = user
+        .password_hash
+        .as_deref()
+        .map(|h| verify_password(password, h))
+        .unwrap_or(false);
     if !is_valid {
         let attempts = user.failed_login_attempts + 1;
         let mut lockout_until_update: Option<DateTime<Utc>> = None;
@@ -154,7 +158,8 @@ pub async fn login_user(
             lockout_until_update = Some(Utc::now() + Duration::minutes(LOCKOUT_DURATION_MINS));
         }
 
-        let _ = repository::update_lockout_attempts(pool, user.id, attempts, lockout_until_update).await;
+        let _ = repository::update_lockout_attempts(pool, user.id, attempts, lockout_until_update)
+            .await;
 
         log_audit(
             pool,
@@ -198,7 +203,8 @@ pub async fn login_user(
     let session_token = Uuid::new_v4().to_string();
     let expires_at = Utc::now() + Duration::seconds(SESSION_TTL_SECONDS as i64);
 
-    let _ = repository::create_database_session(pool, &session_token, user.id, expires_at, ip, ua).await;
+    let _ = repository::create_database_session(pool, &session_token, user.id, expires_at, ip, ua)
+        .await;
 
     // Create session user
     let session_user = SessionUser {
@@ -307,7 +313,9 @@ pub async fn get_session_details(
         session_data.expires_at = new_expiry.timestamp_millis();
         let new_json = serde_json::to_string(&session_data).unwrap();
 
-        let _ = session_store.set_session(&sid, &new_json, SESSION_TTL_SECONDS).await;
+        let _ = session_store
+            .set_session(&sid, &new_json, SESSION_TTL_SECONDS)
+            .await;
         let _ = repository::update_database_session_expiry(pool, new_expiry, &sid).await;
 
         let new_claims = Claims {
@@ -352,7 +360,9 @@ pub async fn request_forgot_password(
     let expiry = Utc::now() + Duration::minutes(15);
 
     // 4. Save token to Database
-    if let Err(e) = repository::create_reset_token(pool, &hashed, email, expiry, ip, ua, user_id).await {
+    if let Err(e) =
+        repository::create_reset_token(pool, &hashed, email, expiry, ip, ua, user_id).await
+    {
         return Err(ForgotPasswordError::Database(e.to_string()));
     }
 
@@ -386,7 +396,9 @@ pub async fn execute_reset_password(
     ua: Option<&str>,
 ) -> Result<(), ResetPasswordError> {
     let hashed_token = hash_token(token);
-    let mut tx = repository::begin_transaction(pool).await.map_err(|e| ResetPasswordError::Database(e.to_string()))?;
+    let mut tx = repository::begin_transaction(pool)
+        .await
+        .map_err(|e| ResetPasswordError::Database(e.to_string()))?;
 
     let token_row = match repository::find_reset_token(&mut tx, &hashed_token).await {
         Ok(Some(row)) => row,
@@ -403,7 +415,9 @@ pub async fn execute_reset_password(
 
     let password_hash = hash_password(new_password).map_err(|e| ResetPasswordError::Database(e))?;
 
-    if let Err(e) = repository::update_user_password(&mut tx, &token_row.email, &password_hash).await {
+    if let Err(e) =
+        repository::update_user_password(&mut tx, &token_row.email, &password_hash).await
+    {
         let _ = tx.rollback().await;
         return Err(ResetPasswordError::Database(e.to_string()));
     }
@@ -443,9 +457,9 @@ pub async fn seed_default_users(pool: &sqlx::PgPool) -> Result<(), anyhow::Error
     if admin_exists.is_none() {
         tracing::info!("Seeding default admin user: {}", admin_email);
         let password_hash = hash_password("command-center").map_err(|e| anyhow::anyhow!(e))?;
-        
+
         let mut tx = pool.begin().await?;
-        
+
         let user_id = sqlx::query!(
             "INSERT INTO users (email, password_hash, name) VALUES ($1, $2, $3) RETURNING id",
             admin_email,
@@ -502,9 +516,9 @@ pub async fn seed_default_users(pool: &sqlx::PgPool) -> Result<(), anyhow::Error
     if user_exists.is_none() {
         tracing::info!("Seeding default regular user: {}", user_email);
         let password_hash = hash_password("command-center").map_err(|e| anyhow::anyhow!(e))?;
-        
+
         let mut tx = pool.begin().await?;
-        
+
         let user_id = sqlx::query!(
             "INSERT INTO users (email, password_hash, name) VALUES ($1, $2, $3) RETURNING id",
             user_email,
