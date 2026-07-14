@@ -31,6 +31,12 @@ secrecy = { version = "0.8", features = ["serde"] }
 dotenvy = "0.15"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+argon2 = "0.5"
+redis = { version = "0.24", features = ["tokio-comp"] }
+dashmap = "5.5"
+validator = { version = "0.16", features = ["derive"] }
+sha2 = "0.10"
+jsonwebtoken = "9.3.0"
 
 [profile.release]
 opt-level = 3

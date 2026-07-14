@@ -1,17 +1,8 @@
 import { NextResponse } from 'next/server'
-import { validatePasswordStrength } from '@/lib/auth/validation'
-import { userDb } from '@/lib/auth/mock-db'
 import type { ResetPasswordRequest, ResetPasswordResult } from '@/lib/auth/types'
 
-/**
- * Reset password endpoint.
- * Features:
- * - Token validation (checks expiry and usage)
- * - Password strength validation
- * - Updates password in mock database
- * - Marks token as used after successful reset
- * - Ready for real database integration
- */
+const BACKEND_URL = process.env.FASTAPI_CORE_URL ?? 'http://localhost:8000'
+
 export async function POST(request: Request) {
   let body: Partial<ResetPasswordRequest>
 
@@ -27,7 +18,6 @@ export async function POST(request: Request) {
   const token = body.token?.trim() ?? ''
   const newPassword = body.newPassword ?? ''
 
-  // Validate token presence
   if (!token) {
     return NextResponse.json<ResetPasswordResult>(
       { ok: false, code: 'INVALID_TOKEN', message: 'Reset token is required' },
@@ -35,7 +25,6 @@ export async function POST(request: Request) {
     )
   }
 
-  // Validate password presence
   if (!newPassword) {
     return NextResponse.json<ResetPasswordResult>(
       { ok: false, code: 'WEAK_PASSWORD', message: 'New password is required' },
@@ -43,53 +32,34 @@ export async function POST(request: Request) {
     )
   }
 
-  // Validate password strength
-  const passwordError = validatePasswordStrength(newPassword)
-  if (passwordError) {
-    return NextResponse.json<ResetPasswordResult>(
-      { ok: false, code: 'WEAK_PASSWORD', message: passwordError },
-      { status: 400 },
-    )
-  }
-
   try {
-    // Validate token with mock database
-    const resetToken = await userDb.validateResetToken(token)
+    // Get client IP and User Agent to forward to backend
+    const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '127.0.0.1'
+    const ua = request.headers.get('user-agent') || ''
 
-    if (!resetToken) {
+    const response = await fetch(`${BACKEND_URL}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forwarded-For': ip,
+        'User-Agent': ua
+      },
+      body: JSON.stringify({ token, password: newPassword })
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
       return NextResponse.json<ResetPasswordResult>(
-        {
-          ok: false,
-          code: 'INVALID_TOKEN',
-          message: 'Invalid or expired reset token. Please request a new password reset link.',
-        },
-        { status: 400 },
+        { ok: false, code: 'UNKNOWN', message: data.message || 'Failed to reset password' },
+        { status: response.status },
       )
     }
-
-    // Update user password in mock database
-    const passwordUpdated = await userDb.updateUserPassword(resetToken.email, newPassword)
-
-    if (!passwordUpdated) {
-      return NextResponse.json<ResetPasswordResult>(
-        {
-          ok: false,
-          code: 'UNKNOWN',
-          message: 'Failed to update password. Please try again.',
-        },
-        { status: 500 },
-      )
-    }
-
-    // Mark token as used to prevent reuse
-    await userDb.markTokenAsUsed(token)
-
-    console.log(`[DEMO] Password reset successful for email: ${resetToken.email}`)
 
     return NextResponse.json<ResetPasswordResult>(
       {
         ok: true,
-        message: 'Your password has been reset successfully. You can now log in with your new password.',
+        message: data.message,
       },
       { status: 200 },
     )

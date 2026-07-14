@@ -1,115 +1,104 @@
 import { NextResponse } from 'next/server'
-import crypto from 'crypto'
 
-const ALGORITHM = 'aes-256-cbc'
-const IV_LENGTH = 16
-const CHUNK_SIZE = 3000 // Safe size limit for each cookie chunk (browser limit is 4096 bytes)
-
-// Retrieve or generate a stable secret key for encryption
-function getSecretKey(): Buffer {
-  const secret = process.env.SESSION_SECRET || 'genbi-super-secret-key-32-bytes-long!'
-  // Ensure the secret key is exactly 32 bytes
-  return crypto.createHash('sha256').update(secret).digest()
+// Helper to decode base64url
+function base64urlDecode(str: string): string {
+  let base64 = str.replace(/-/g, '+').replace(/_/g, '/')
+  while (base64.length % 4) {
+    base64 += '='
+  }
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return new TextDecoder().decode(bytes)
 }
 
-/**
- * Encrypt session data into a secure hex string.
- */
-export function encryptSession(data: any): string {
-  const text = JSON.stringify(data)
-  const iv = crypto.randomBytes(IV_LENGTH)
-  const cipher = crypto.createCipheriv(ALGORITHM, getSecretKey(), iv)
-  let encrypted = cipher.update(text, 'utf8', 'hex')
-  encrypted += cipher.final('hex')
-  return `${iv.toString('hex')}:${encrypted}`
-}
-
-/**
- * Decrypt a secure hex string back into session data.
- */
-export function decryptSession(encryptedText: string): any | null {
+// HMAC-SHA256 verification via Web Crypto API (Edge Runtime safe)
+async function verifyJwt(token: string): Promise<any | null> {
   try {
-    const parts = encryptedText.split(':')
-    if (parts.length !== 2) return null
-    const iv = Buffer.from(parts[0], 'hex')
-    const encrypted = parts[1]
-    const decipher = crypto.createDecipheriv(ALGORITHM, getSecretKey(), iv)
-    let decrypted = decipher.update(encrypted, 'hex', 'utf8')
-    decrypted += decipher.final('utf8')
-    return JSON.parse(decrypted)
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+
+    const [header, payload, signature] = parts
+    const message = `${header}.${payload}`
+
+    const secret = process.env.SESSION_SECRET || 'default-session-secret-must-be-32-chars-long'
+    const encoder = new TextEncoder()
+    const secretKey = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    )
+
+    let base64Sig = signature.replace(/-/g, '+').replace(/_/g, '/')
+    while (base64Sig.length % 4) {
+      base64Sig += '='
+    }
+    const sigBytes = new Uint8Array(
+      atob(base64Sig)
+        .split('')
+        .map((c) => c.charCodeAt(0))
+    )
+
+    const isValid = await crypto.subtle.verify(
+      'HMAC',
+      secretKey,
+      sigBytes,
+      encoder.encode(message)
+    )
+
+    if (!isValid) return null
+
+    const decodedPayload = JSON.parse(base64urlDecode(payload))
+
+    const nowSecs = Math.floor(Date.now() / 1000)
+    if (decodedPayload.exp < nowSecs) {
+      return null // Expired
+    }
+
+    return {
+      user: {
+        id: decodedPayload.sub,
+        email: decodedPayload.email,
+        name: decodedPayload.name,
+        roles: decodedPayload.roles,
+        permissions: decodedPayload.permissions
+      },
+      accessToken: decodedPayload.sid,
+      expiresAt: decodedPayload.exp * 1000
+    }
   } catch (error) {
-    console.error('Failed to decrypt session:', error)
+    console.error('Failed to verify JWT locally:', error)
     return null
   }
 }
 
 /**
- * Get the current session from the request cookies, handling chunked cookies.
+ * Get the current session from request cookies by verifying the signed JWT.
  */
-export function getSession(request: Request): any | null {
+export async function getSession(request: Request): Promise<any | null> {
   const cookieHeader = request.headers.get('cookie') || ''
   
-  // 1. Try to read single cookie first
-  const singleMatch = cookieHeader.match(/genbi_session=([^;]+)/)
-  if (singleMatch) {
-    return decryptSession(decodeURIComponent(singleMatch[1]))
-  }
+  const match = cookieHeader.match(/genbi_session=([^;]+)/)
+  if (!match) return null
 
-  // 2. Try to read chunked cookies
-  const chunks: { index: number; value: string }[] = []
-  const matches = cookieHeader.matchAll(/genbi_session\.(\d+)=([^;]+)/g)
-  
-  for (const match of matches) {
-    chunks.push({
-      index: parseInt(match[1], 10),
-      value: decodeURIComponent(match[2])
-    })
-  }
-
-  if (chunks.length === 0) return null
-
-  // Sort chunks by index and combine
-  chunks.sort((a, b) => a.index - b.index)
-  const fullEncryptedText = chunks.map(c => c.value).join('')
-  
-  return decryptSession(fullEncryptedText)
+  const jwt = decodeURIComponent(match[0].split('=')[1])
+  return await verifyJwt(jwt)
 }
 
 /**
- * Set the secure session cookie on the response, splitting into chunks if necessary.
+ * Set the secure session cookie on the response.
  */
-export function setSessionCookie(response: NextResponse, sessionData: any) {
-  const encrypted = encryptSession(sessionData)
-  const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax' as const,
-    path: '/',
-    maxAge: 30 * 60 // 30 minutes
-  }
-
-  if (encrypted.length <= CHUNK_SIZE) {
-    // Save as single cookie
-    response.cookies.set('genbi_session', encrypted, cookieOptions)
-  } else {
-    // Split into chunks
-    let index = 0
-    let offset = 0
-    
-    while (offset < encrypted.length) {
-      const chunk = encrypted.substring(offset, offset + CHUNK_SIZE)
-      response.cookies.set(`genbi_session.${index}`, chunk, cookieOptions)
-      index++
-      offset += CHUNK_SIZE
-    }
-    
-    // Set a marker for chunk count
-    response.cookies.set('genbi_session_chunks', String(index), cookieOptions)
-  }
+export async function setSessionCookie(response: NextResponse, sessionData: any): Promise<void> {
+  // Cookies are set directly by the Rust backend.
+  // This helper is kept as a stub for interface compatibility but is unused in the proxy architecture.
 }
 
 /**
- * Clear all session cookies (both single and chunked) on the response.
+ * Clear the session cookie on the response.
  */
 export function clearSessionCookie(response: NextResponse) {
   const cookieOptions = {
@@ -119,13 +108,5 @@ export function clearSessionCookie(response: NextResponse) {
     path: '/',
     maxAge: 0
   }
-
   response.cookies.set('genbi_session', '', cookieOptions)
-  
-  // Clear potential chunks up to a safe index limit
-  for (let i = 0; i < 10; i++) {
-    response.cookies.set(`genbi_session.${i}`, '', cookieOptions)
-  }
-  
-  response.cookies.set('genbi_session_chunks', '', cookieOptions)
 }

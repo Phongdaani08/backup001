@@ -17,6 +17,12 @@ export type LoginErrorCode = 'INVALID_CREDENTIALS' | 'ACCESS_DENIED' | 'UNKNOWN'
 
 export interface LoginSuccess {
   ok: true
+  user?: {
+    id: string
+    email: string
+    name: string
+    roles: string[]
+  }
 }
 
 export interface LoginFailure {

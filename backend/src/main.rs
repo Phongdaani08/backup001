@@ -27,6 +27,8 @@ pub struct AppState {
     pub orchestrator: Arc<AgentOrchestrator>,
     pub db_registry: Arc<DatabaseRegistry>,
     pub conversation_store: Arc<ConversationStore>,
+    pub app_pool: sqlx::PgPool,
+    pub session_store: crate::db::session_store::SessionStore,
 }
 
 #[tokio::main]
@@ -48,6 +50,7 @@ async fn main() -> anyhow::Result<()> {
         .connect(&config.app_database_url)
         .await?;
     sqlx::migrate!("./migrations").run(&app_pool).await?;
+    crate::api::auth::service::seed_default_users(&app_pool).await?;
 
     let llm_client: Arc<dyn llm::LlmClient> = Arc::new(LlamaCppClient::new(
         config.llama_chat_url.clone(),
@@ -80,10 +83,15 @@ async fn main() -> anyhow::Result<()> {
 
     let conversation_store = Arc::new(ConversationStore::new(app_pool.clone()));
 
+    let redis_url = std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1:6379".into());
+    let session_store = crate::db::session_store::SessionStore::new(&redis_url).await;
+
     let state = AppState {
         orchestrator,
         db_registry,
         conversation_store,
+        app_pool: app_pool.clone(),
+        session_store,
     };
 
     let app = Router::new()
@@ -99,6 +107,12 @@ async fn main() -> anyhow::Result<()> {
             "/api/conversations/:id/messages",
             post(api::chat::send_message),
         )
+        .route("/api/auth/register", post(api::auth::register))
+        .route("/api/auth/login", post(api::auth::login))
+        .route("/api/auth/logout", post(api::auth::logout))
+        .route("/api/auth/session", get(api::auth::session))
+        .route("/api/auth/forgot-password", post(api::auth::forgot_password))
+        .route("/api/auth/reset-password", post(api::auth::reset_password))
         .layer(CorsLayer::permissive()) // tighten to the Next.js origin in production
         .layer(TraceLayer::new_for_http())
         .with_state(state);

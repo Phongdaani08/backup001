@@ -3,6 +3,7 @@ pub mod postgres;
 pub mod registry;
 pub mod sqlite;
 pub mod types;
+pub mod session_store;
 
 pub use types::*;
 
