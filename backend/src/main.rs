@@ -54,10 +54,9 @@ async fn main() -> anyhow::Result<()> {
 
     let llm_client: Arc<dyn llm::LlmClient> = match config.llm_provider.as_str() {
         "helix" => Arc::new(HelixClient::new(
-            config
-                .helix_api_key
-                .clone()
-                .ok_or_else(|| anyhow::anyhow!("HELIX_API_KEY must be set when LLM_PROVIDER=helix"))?,
+            config.helix_api_key.clone().ok_or_else(|| {
+                anyhow::anyhow!("HELIX_API_KEY must be set when LLM_PROVIDER=helix")
+            })?,
             config.helix_base_url.clone(),
             config.helix_chat_model.clone(),
             config.llama_embedding_url.clone(),

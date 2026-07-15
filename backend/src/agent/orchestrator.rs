@@ -360,7 +360,7 @@ impl AgentOrchestrator {
                     Ok(result) => ToolResult::QueryResult { result },
                     // Err(e) => ToolResult::Error(e.to_string()),
                     Err(e) => {
-                        return ToolResult::Error {
+                        ToolResult::Error {
                             message: e.to_string(),
                         }
                     }
