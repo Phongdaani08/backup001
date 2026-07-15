@@ -10,6 +10,7 @@ pub mod service;
 pub mod session;
 
 pub use handler::{forgot_password, login, logout, register, reset_password, session};
+pub use audit::list_audit_logs;
 
 // Shared secret key helper used by sibling sub-modules
 pub(crate) fn get_secret_key() -> String {

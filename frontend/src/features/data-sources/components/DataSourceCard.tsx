@@ -3,6 +3,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { DataSourceConnection } from "../hooks/useDataSourceLogic";
 
 export interface DataSourceCardProps {
@@ -26,6 +27,7 @@ export function DataSourceCard({
   onConnected,
   showImportCSV = false,
 }: DataSourceCardProps) {
+  const t = useTranslations('dataSources');
   return (
     <div className="bg-white border border-gray-200 rounded-lg p-6 mb-4">
       {/* Header */}
@@ -47,16 +49,16 @@ export function DataSourceCard({
           {/* Table Header */}
           <div className="grid grid-cols-[2fr_2fr_1.5fr_2fr] border-b border-gray-100 pb-2 mb-1">
             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1">
-              Source
+              {t('sourceCol')}
             </span>
             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1">
-              Role
+              {t('roleCol')}
             </span>
             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1">
-              Status
+              {t('statusCol')}
             </span>
             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1">
-              Actions
+              {t('actionsCol')}
             </span>
           </div>
 
@@ -88,7 +90,7 @@ export function DataSourceCard({
                     conn.status === "online" ? "text-green-600" : "text-red-500"
                   }`}
                 >
-                  {conn.status === "online" ? "Online" : "Offline"}
+                  {conn.status === "online" ? t('onlineText') : t('offlineText')}
                 </span>
               </div>
 
@@ -101,7 +103,7 @@ export function DataSourceCard({
                     className="h-7 px-3 text-[11px] font-medium border-gray-300 text-gray-700 hover:bg-gray-50"
                     onClick={() => onEdit(conn.source)}
                   >
-                    Edit
+                    {t('editButton')}
                   </Button>
                 )}
                 {showImportCSV && onImportCSV && (
@@ -111,7 +113,7 @@ export function DataSourceCard({
                     onClick={() => onImportCSV(conn.source)}
                   >
                     <Upload size={11} strokeWidth={2} />
-                    Import CSV
+                    {t('importCsvButton')}
                   </Button>
                 )}
               </div>
@@ -127,7 +129,7 @@ export function DataSourceCard({
           className="h-8 px-4 text-[12px] font-medium bg-[#1a2744] hover:bg-[#243460] text-white rounded-md"
           onClick={onConnected}
         >
-          Connected
+          {t('connectedButton')}
         </Button>
       </div>
     </div>

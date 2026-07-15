@@ -434,7 +434,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
   const userFallback = userName.substring(0, 2).toUpperCase();
 
   // Determine user role label
-  const userRole = isAdmin ? 'ADMINISTRATOR' : 'USER';
+  const userRole = isAdmin ? (t('administrator') || 'ADMINISTRATOR') : (t('userRole') || 'USER');
 
   const getLinkClass = (path: string) => {
     const isActive = currentPath === path || (path !== '/dashboard' && currentPath.startsWith(path));
@@ -472,7 +472,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
               AI GenBI
             </h1>
             <p className="text-xs font-normal leading-4 tracking-[0.6px] text-slate-500">
-              Enterprise Tier
+              {t('enterpriseTier') || 'Enterprise Tier'}
             </p>
           </div>
         )}
@@ -526,7 +526,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
               onMouseLeave={() => setHoveredMenuPath(null)}
             >
               <LayoutDashboard className={getIconClass('/dashboard')} />
-              {!collapsed && <span className="text-base font-normal leading-6">Dashboards</span>}
+              {!collapsed && <span className="text-base font-normal leading-6">{t('dashboards') || 'Dashboards'}</span>}
             </Link>
             
             {/* ---------------- ADMIN SPECIFIC MENU (เห็นเฉพาะ Admin) ---------------- */}
@@ -539,7 +539,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
                   onMouseLeave={() => setHoveredMenuPath(null)}
                 >
                   <BookOpen className={getIconClass('/knowledge-base')} />
-                  {!collapsed && <span className="text-base font-normal leading-6">Knowledge Base</span>}
+                  {!collapsed && <span className="text-base font-normal leading-6">{t('knowledgeBase') || 'Knowledge Base'}</span>}
                 </Link>
 
                 <Link
@@ -549,7 +549,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
                   onMouseLeave={() => setHoveredMenuPath(null)}
                 >
                   <Users className={getIconClass('/users')} />
-                  {!collapsed && <span className="text-base font-normal leading-6">User Management</span>}
+                  {!collapsed && <span className="text-base font-normal leading-6">{t('users') || 'User Management'}</span>}
                 </Link>
 
                 <Link
@@ -559,7 +559,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
                   onMouseLeave={() => setHoveredMenuPath(null)}
                 >
                   <Shield className={getIconClass('/roles')} />
-                  {!collapsed && <span className="text-base font-normal leading-6">Roles</span>}
+                  {!collapsed && <span className="text-base font-normal leading-6">{t('roles') || 'Roles'}</span>}
                 </Link>
 
                 <Link
@@ -569,7 +569,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
                   onMouseLeave={() => setHoveredMenuPath(null)}
                 >
                   <Bot className={getIconClass('/ai-models')} />
-                  {!collapsed && <span className="text-base font-normal leading-6">AI Models</span>}
+                  {!collapsed && <span className="text-base font-normal leading-6">{t('aiModels') || 'AI Models'}</span>}
                 </Link>
 
                 <Link
@@ -579,7 +579,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
                   onMouseLeave={() => setHoveredMenuPath(null)}
                 >
                   <FileText className={getIconClass('/audit-logs')} />
-                  {!collapsed && <span className="text-base font-normal leading-6">Audit Logs</span>}
+                  {!collapsed && <span className="text-base font-normal leading-6">{t('auditLogs') || 'Audit Logs'}</span>}
                 </Link>
 
                 <Link
@@ -589,7 +589,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
                   onMouseLeave={() => setHoveredMenuPath(null)}
                 >
                   <BarChart className={getIconClass('/usage-analytics')} />
-                  {!collapsed && <span className="text-base font-normal leading-6">Usage Analytics</span>}
+                  {!collapsed && <span className="text-base font-normal leading-6">{t('usageAnalytics') || 'Usage Analytics'}</span>}
                 </Link>
               </>
             )}
@@ -772,7 +772,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
               onMouseLeave={() => setHoveredMenuPath(null)}
             >
               <Database className={getIconClass('/data-sources')} />
-              {!collapsed && <span className="text-base font-normal leading-6">Data Sources</span>}
+              {!collapsed && <span className="text-base font-normal leading-6">{t('dataSources') || 'Data Sources'}</span>}
             </Link>
           )}
 

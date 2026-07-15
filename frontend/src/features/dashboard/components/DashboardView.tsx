@@ -16,6 +16,7 @@ import { EditDashboardModal } from "./EditDashboardModal";
 import ShareDashboardModal from "./ShareDashboardModal";
 import MainLayout from "@/layouts/MainLayout";
 import { DashboardChartRenderer } from "@/components/ui/charts/DashboardChartRenderer";
+import DataRefreshWidget from "@/components/DataRefreshWidget";
 
 function ChartPanelCard({ panel, accent }: { panel: FullChartPanel; accent: string }) {
   const panelAccent = panel.accent ?? accent;
@@ -160,9 +161,15 @@ export function DashboardView({ dashboardId, onBack }: DashboardViewProps) {
           <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
 
             {/* title */}
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{dashboard.title}</h1>
-              <p className="mt-1 text-sm text-slate-500">{dashboard.subtitle}</p>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{dashboard.title}</h1>
+                <p className="mt-1 text-sm text-slate-500">{dashboard.subtitle}</p>
+              </div>
+              <DataRefreshWidget
+                refreshKey={refreshKey}
+                onRefresh={() => setRefreshKey((k) => k + 1)}
+              />
             </div>
 
             {/* KPI tiles */}

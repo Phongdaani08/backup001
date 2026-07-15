@@ -3,6 +3,7 @@
 import { ArrowLeft, Lock, CheckCircle2, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useTranslations } from 'next-intl'
 import { useResetPasswordForm } from '@/hooks/use-reset-password-form'
 import { cn } from '@/lib/utils'
 import { FormField } from './FormField'
@@ -53,14 +54,16 @@ export function ResetPasswordCard({ initialToken = '', onSuccess, onBackToLogin 
     onBackToLogin?.()
   }
 
+  const t = useTranslations('resetPassword')
+
   return (
     <Card className={cn(styles.cardEnter, 'gap-0 p-6 shadow-xl sm:p-8')}>
       <CardHeader className="gap-1.5 px-0">
         <CardTitle className="text-xl font-semibold text-foreground">
-          Set new password
+          {t('title')}
         </CardTitle>
         <CardDescription>
-          Enter your new password below to reset your account password
+          {t('description')}
         </CardDescription>
       </CardHeader>
 
@@ -76,7 +79,7 @@ export function ResetPasswordCard({ initialToken = '', onSuccess, onBackToLogin 
 
             <FormField
               id="newPassword"
-              label="New password"
+              label={t('newPassword')}
               type="password"
               placeholder="••••••••"
               autoComplete="new-password"
@@ -89,7 +92,7 @@ export function ResetPasswordCard({ initialToken = '', onSuccess, onBackToLogin 
 
             <FormField
               id="confirmPassword"
-              label="Confirm new password"
+              label={t('confirmPassword')}
               type="password"
               placeholder="••••••••"
               autoComplete="new-password"
@@ -102,27 +105,27 @@ export function ResetPasswordCard({ initialToken = '', onSuccess, onBackToLogin 
 
             {/* Password requirements hint */}
             <div className="space-y-2 rounded-md bg-muted/50 p-3 text-xs">
-              <p className="font-medium text-foreground">Password requirements:</p>
+              <p className="font-medium text-foreground">{t('reqTitle')}</p>
               <ul className="space-y-1 text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <Check className="size-3" />
-                  At least 8 characters
+                  {t('reqChars')}
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="size-3" />
-                  At least one uppercase letter
+                  {t('reqUpper')}
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="size-3" />
-                  At least one lowercase letter
+                  {t('reqLower')}
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="size-3" />
-                  At least one number
+                  {t('reqNumber')}
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="size-3" />
-                  At least one special character
+                  {t('reqSpecial')}
                 </li>
               </ul>
             </div>
@@ -144,7 +147,7 @@ export function ResetPasswordCard({ initialToken = '', onSuccess, onBackToLogin 
               disabled={isSubmitting}
               className="h-11 w-full gap-2 text-sm font-semibold"
             >
-              {isSubmitting ? 'Resetting…' : 'Reset password'}
+              {isSubmitting ? t('resetting') : t('submitButton')}
               {!isSubmitting ? <ArrowLeft className="size-4 rotate-180" /> : null}
             </Button>
 
@@ -155,7 +158,7 @@ export function ResetPasswordCard({ initialToken = '', onSuccess, onBackToLogin 
                 disabled={isSubmitting}
                 className="text-sm font-medium text-foreground transition-colors hover:text-primary disabled:opacity-50"
               >
-                Back to login
+                {t('backToLogin')}
               </button>
             </div>
           </form>
@@ -167,10 +170,10 @@ export function ResetPasswordCard({ initialToken = '', onSuccess, onBackToLogin 
 
             <div className="flex flex-col gap-2">
               <h3 className="text-lg font-semibold text-foreground">
-                Password reset successful
+                {t('successTitle')}
               </h3>
               <p className="text-sm text-muted-foreground">
-                {formResult?.message || 'Your password has been reset successfully. You can now log in with your new password.'}
+                {formResult?.message || t('successDesc')}
               </p>
             </div>
 
@@ -181,7 +184,7 @@ export function ResetPasswordCard({ initialToken = '', onSuccess, onBackToLogin 
               className="h-11 w-full gap-2 text-sm font-semibold"
             >
               <ArrowLeft className="size-4" />
-              Go to login
+              {t('successButton')}
             </Button>
           </div>
         )}

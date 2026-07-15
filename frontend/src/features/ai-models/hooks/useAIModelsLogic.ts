@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useModelsStore, type AIModel } from '../stores/models.store';
 import { useRouter } from 'next/navigation';
 
@@ -6,7 +6,11 @@ export type DialogStep = 'select_type' | 'local_form' | 'external_form' | 'acces
 
 export function useAIModelsLogic() {
   const router = useRouter();
-  const { models, addModel, toggleStatus, deleteModel } = useModelsStore();
+  const { models, fetchModels, addModel, toggleStatus, deleteModel } = useModelsStore();
+
+  useEffect(() => {
+    fetchModels();
+  }, []);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);

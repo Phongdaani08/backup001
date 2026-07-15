@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import styles from './auth.module.css'
 
@@ -10,13 +11,15 @@ interface SessionExpiredCardProps {
 }
 
 export function SessionExpiredCard({ onGoBack }: SessionExpiredCardProps) {
+  const t = useTranslations('sessionExpired')
+
   return (
     <Card className={cn(styles.cardEnter, 'gap-0 p-6 shadow-xl sm:p-8')}>
       <CardHeader className="gap-2 px-0">
         <CardTitle className="text-2xl font-bold tracking-tight text-foreground">
-          Your session has expired
+          {t('title')}
         </CardTitle>
-        <CardDescription>You&apos;ve been idle for too long</CardDescription>
+        <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
 
       <CardContent className="px-0 pt-6">
@@ -25,7 +28,7 @@ export function SessionExpiredCard({ onGoBack }: SessionExpiredCardProps) {
           onClick={onGoBack}
           className="h-11 w-full text-sm font-semibold"
         >
-          Go back
+          {t('backButton')}
         </Button>
       </CardContent>
     </Card>

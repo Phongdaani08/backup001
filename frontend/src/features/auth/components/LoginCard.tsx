@@ -3,6 +3,7 @@
 import { ArrowRight, Lock, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useTranslations } from 'next-intl'
 import { useLoginForm } from '@/hooks/use-login-form'
 import { cn } from '@/lib/utils'
 import { FormField } from './FormField'
@@ -25,13 +26,15 @@ export function LoginCard({ onSuccess }: LoginCardProps) {
     submit,
   } = useLoginForm({ onSuccess })
 
+  const t = useTranslations('login')
+
   return (
     <Card className={cn(styles.cardEnter, 'gap-0 p-6 shadow-xl sm:p-8')}>
       <CardHeader className="gap-1.5 px-0">
         <CardTitle className="text-xl font-semibold text-foreground">
-          Welcome back
+          {t('welcomeBack')}
         </CardTitle>
-        <CardDescription>Access your data command center</CardDescription>
+        <CardDescription>{t('accessCenter')}</CardDescription>
       </CardHeader>
 
       <CardContent className="px-0 pt-7">
@@ -45,9 +48,9 @@ export function LoginCard({ onSuccess }: LoginCardProps) {
         >
           <FormField
             id="email"
-            label="Email address"
+            label={t('emailLabel')}
             type="email"
-            placeholder="name@company.com"
+            placeholder={t('emailPlaceholder')}
             autoComplete="email"
             value={credentials.email}
             error={fieldErrors.email}
@@ -58,9 +61,9 @@ export function LoginCard({ onSuccess }: LoginCardProps) {
 
           <FormField
             id="password"
-            label="Password"
+            label={t('password')}
             type="password"
-            placeholder="••••••••"
+            placeholder={t('passwordPlaceholder')}
             autoComplete="current-password"
             value={credentials.password}
             error={fieldErrors.password}
@@ -72,7 +75,7 @@ export function LoginCard({ onSuccess }: LoginCardProps) {
                 href="/forgot-password"
                 className="text-sm font-medium text-foreground transition-colors hover:text-primary"
               >
-                Forgot password?
+                {t('forgotPassword')}
               </a>
             }
           />
@@ -87,7 +90,7 @@ export function LoginCard({ onSuccess }: LoginCardProps) {
               className="size-4 rounded border-border text-primary focus:ring-primary"
             />
             <label htmlFor="remember" className="text-xs text-muted-foreground select-none cursor-pointer">
-              Remember me
+              {t('rememberMe')}
             </label>
           </div>
 
@@ -108,14 +111,14 @@ export function LoginCard({ onSuccess }: LoginCardProps) {
             disabled={isSubmitting}
             className="h-11 w-full gap-2 text-sm font-semibold"
           >
-            {isSubmitting ? 'Signing in…' : 'Sign In'}
+            {isSubmitting ? t('signingIn') : t('button')}
             {!isSubmitting ? <ArrowRight className="size-4" /> : null}
           </Button>
 
           <div className="flex items-center gap-3 py-1">
             <span className="h-px flex-1 bg-border" />
             <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Or continue with
+              {t('orContinueWith')}
             </span>
             <span className="h-px flex-1 bg-border" />
           </div>
@@ -125,7 +128,7 @@ export function LoginCard({ onSuccess }: LoginCardProps) {
             variant="outline"
             disabled={isSubmitting}
             className="h-11 w-full"
-            aria-label="Continue with Google"
+            aria-label={t('continueWithGoogle')}
           >
             <GoogleIcon className="size-5" />
           </Button>
