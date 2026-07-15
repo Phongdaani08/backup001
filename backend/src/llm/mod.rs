@@ -1,4 +1,5 @@
 pub mod anthropic;
+pub mod helix;
 pub mod llama_cpp;
 
 use async_trait::async_trait;

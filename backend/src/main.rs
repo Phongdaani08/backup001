@@ -18,7 +18,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{
     agent::orchestrator::AgentOrchestrator, chat::store::ConversationStore,
-    db::registry::DatabaseRegistry, llm::llama_cpp::LlamaCppClient,
+    db::registry::DatabaseRegistry, llm::helix::HelixClient, llm::llama_cpp::LlamaCppClient,
     rag::vector_store::PgVectorStore,
 };
 
@@ -52,10 +52,21 @@ async fn main() -> anyhow::Result<()> {
     sqlx::migrate!("./migrations").run(&app_pool).await?;
     crate::api::auth::service::seed_default_users(&app_pool).await?;
 
-    let llm_client: Arc<dyn llm::LlmClient> = Arc::new(LlamaCppClient::new(
-        config.llama_chat_url.clone(),
-        config.llama_embedding_url.clone(),
-    ));
+    let llm_client: Arc<dyn llm::LlmClient> = match config.llm_provider.as_str() {
+        "helix" => Arc::new(HelixClient::new(
+            config
+                .helix_api_key
+                .clone()
+                .ok_or_else(|| anyhow::anyhow!("HELIX_API_KEY must be set when LLM_PROVIDER=helix"))?,
+            config.helix_base_url.clone(),
+            config.helix_chat_model.clone(),
+            config.llama_embedding_url.clone(),
+        )),
+        _ => Arc::new(LlamaCppClient::new(
+            config.llama_chat_url.clone(),
+            config.llama_embedding_url.clone(),
+        )),
+    };
 
     let vector_store: Arc<dyn rag::vector_store::VectorStore> =
         Arc::new(PgVectorStore::new(app_pool.clone()));
@@ -136,6 +147,13 @@ struct AppConfig {
     app_database_url: String,
     llama_chat_url: String,
     llama_embedding_url: String,
+    /// "llama_cpp" (default) or "helix" — selects which LlmClient impl backs
+    /// the agent. Embeddings always go through llama_embedding_url regardless
+    /// of provider, since Helix has no /v1/embeddings route.
+    llm_provider: String,
+    helix_api_key: Option<String>,
+    helix_base_url: String,
+    helix_chat_model: String,
 }
 
 impl AppConfig {
@@ -150,6 +168,16 @@ impl AppConfig {
 
             llama_embedding_url: std::env::var("LLAMA_EMBEDDING_URL")
                 .unwrap_or_else(|_| "http://127.0.0.1:8081".into()),
+
+            llm_provider: std::env::var("LLM_PROVIDER").unwrap_or_else(|_| "llama_cpp".into()),
+
+            helix_api_key: std::env::var("HELIX_API_KEY").ok(),
+
+            helix_base_url: std::env::var("HELIX_BASE_URL")
+                .unwrap_or_else(|_| "https://helix.iam-z.site".into()),
+
+            helix_chat_model: std::env::var("HELIX_CHAT_MODEL")
+                .unwrap_or_else(|_| "qwen.qwen3-coder-next".into()),
         })
     }
 }

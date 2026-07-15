@@ -428,7 +428,7 @@ impl LlmClient for LlamaCppClient {
 /// arrays in newer ones under "embedding" or nested in a "data" list mirroring
 /// the OpenAI /v1/embeddings shape). Handle the common shapes defensively.
 
-fn extract_embedding(data: &serde_json::Value) -> Option<Vec<f32>> {
+pub(super) fn extract_embedding(data: &serde_json::Value) -> Option<Vec<f32>> {
     // OpenAI-compatible shape: { "data": [ { "embedding": [...] } ] }
     if let Some(v) = data
         .get("data")

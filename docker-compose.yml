@@ -60,6 +60,10 @@ services:
       LLAMA_CHAT_URL: http://llama-chat:8080
       LLAMA_EMBEDDING_URL: http://llama-embedding:8080
       REDIS_URL: redis://redis:6379
+      LLM_PROVIDER: ${LLM_PROVIDER:-helix}
+      HELIX_API_KEY: ${HELIX_API_KEY:-}
+      HELIX_BASE_URL: ${HELIX_BASE_URL:-https://helix.iam-z.site}
+      HELIX_CHAT_MODEL: ${HELIX_CHAT_MODEL:-qwen.qwen3-coder-next}
       RUST_LOG: info
     ports:
       - "9080:9080"
