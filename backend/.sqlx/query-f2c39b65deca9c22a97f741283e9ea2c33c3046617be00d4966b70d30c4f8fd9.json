@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT r.name as role_name, p.code as \"permission_code?\"\n        FROM user_workspaces uw\n        JOIN roles r ON uw.role_id = r.id\n        LEFT JOIN role_permissions rp ON r.id = rp.role_id\n        LEFT JOIN permissions p ON rp.permission_id = p.id\n        WHERE uw.user_id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "role_name",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 1,
+        "name": "permission_code?",
+        "type_info": "Varchar"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f2c39b65deca9c22a97f741283e9ea2c33c3046617be00d4966b70d30c4f8fd9"
+}

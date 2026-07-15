@@ -1,0 +1,130 @@
+<mxfile host="Electron" agent="Claude">
+  <diagram name="System Context Diagram" id="sysctx1">
+    <mxGraphModel dx="1471" dy="1031" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="core" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=2;fontSize=15;fontStyle=1;fontColor=#222222;" value="AI GENBI&#xa;(System)" vertex="1">
+          <mxGeometry height="200" width="200" x="600" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="enduser" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=13;fontStyle=1;" value="End User" vertex="1">
+          <mxGeometry height="70" width="160" x="320" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="extdb" parent="1" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=13;fontStyle=1;" value="External Databases&#xa;(Postgres)" vertex="1">
+          <mxGeometry height="80" width="220" x="900" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="vector" parent="1" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=13;fontStyle=1;" value="Vector Store&#xa;(Qdrant)" vertex="1">
+          <mxGeometry height="80" width="220" x="1080" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="filestore" parent="1" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#D79B00;fontSize=13;fontStyle=1;" value="File Storage&#xa;(PostgreSQL, Redis, S3 / MinIO)" vertex="1">
+          <mxGeometry height="90" width="240" x="950" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="observ" parent="1" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=13;fontStyle=1;" value="Observability&#xa;(Langfuse / Tracing / Metrics)" vertex="1">
+          <mxGeometry height="80" width="240" x="590" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="llm" parent="1" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=13;fontStyle=1;" value="LLM Providers&#xa;(Ollama / TEI)" vertex="1">
+          <mxGeometry height="80" width="220" x="200" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="frontend" parent="1" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=13;fontStyle=1;" value="Frontend&#xa;(Next.js App)" vertex="1">
+          <mxGeometry height="80" width="220" x="120" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="enduser" style="curved=1;endArrow=block;html=1;rounded=0;exitX=0.65;exitY=1;exitDx=0;exitDy=0;entryX=0.35;entryY=0;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;" target="core" value="User Query">
+          <mxGeometry relative="1" x="-0.1201" y="-26" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="620" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="core" style="curved=1;endArrow=block;html=1;rounded=0;exitX=0.3;exitY=0;exitDx=0;exitDy=0;entryX=0.55;entryY=1;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;" target="enduser" value="AI Response">
+          <mxGeometry relative="1" x="0.0498" y="-29" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="440" y="330" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="extdb" style="curved=1;endArrow=block;html=1;rounded=0;exitX=0.35;exitY=1;exitDx=0;exitDy=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;" target="core" value="Row Data">
+          <mxGeometry relative="1" x="-0.1553" y="36" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="810" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="core" style="curved=1;endArrow=block;html=1;rounded=0;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.45;entryY=1;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;" target="extdb" value="Transaction / Query">
+          <mxGeometry relative="1" x="0.0583" y="21" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="940" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="vector" style="curved=1;endArrow=block;html=1;rounded=0;exitX=0;exitY=0.35;exitDx=0;exitDy=0;entryX=0.8;entryY=0.35;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;" target="core" value="Retrieved Context">
+          <mxGeometry relative="1" x="0.075" y="24" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="940" y="370" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="core" style="curved=1;endArrow=block;html=1;rounded=0;exitX=1;exitY=0.442;exitDx=0;exitDy=0;entryX=0;entryY=0.65;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;exitPerimeter=0;" target="vector" value="Query Vector">
+          <mxGeometry relative="1" x="0.0179" y="18" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="940" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="core" style="curved=1;endArrow=none;html=1;rounded=0;strokeColor=#666666;fontSize=11;startArrow=classic;startFill=1;endFill=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="filestore" value="Raw Files">
+          <mxGeometry relative="1" x="-0.076" y="-14" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="970" y="560" />
+            </Array>
+            <mxPoint x="1060" y="650" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="core" style="curved=1;endArrow=block;html=1;rounded=0;exitX=0.749;exitY=0.936;exitDx=0;exitDy=0;entryX=0.6;entryY=0;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;exitPerimeter=0;" target="observ" value="Telemetry / Traces">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="660" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="core" style="curved=1;endArrow=block;html=1;rounded=0;exitX=0.298;exitY=0.961;exitDx=0;exitDy=0;entryX=1;entryY=0.25;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;exitPerimeter=0;" target="llm" value="Prompt">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="610" y="640" />
+              <mxPoint x="510" y="690" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="llm" style="curved=1;endArrow=block;html=1;rounded=0;exitX=0.931;exitY=0.018;exitDx=0;exitDy=0;entryX=0;entryY=1;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;exitPerimeter=0;" target="core" value="Completion">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="430" y="620" />
+              <mxPoint x="500" y="570" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="frontend" style="curved=1;endArrow=block;html=1;rounded=0;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0.15;entryY=0.35;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;" target="core" value="API Request">
+          <mxGeometry relative="1" x="0.0953" y="-26" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="480" y="370" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="core" style="curved=1;endArrow=block;html=1;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.65;entryDx=0;entryDy=0;strokeColor=#666666;fontSize=11;" target="frontend" value="API Response">
+          <mxGeometry relative="1" x="-0.1096" y="-35" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="450" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

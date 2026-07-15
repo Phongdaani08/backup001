@@ -75,10 +75,7 @@ pub enum ParsedCall {
 }
 
 pub fn parse_tool_call(name: &str, mut args: serde_json::Value) -> Result<ParsedCall, AppError> {
-
-    let normalized = name
-        .replace('_', "")
-        .to_ascii_lowercase();
+    let normalized = name.replace('_', "").to_ascii_lowercase();
 
     // Support models returning:
     // {"tool":"RetrieveSchema","query":"..."}
@@ -115,63 +112,59 @@ pub fn parse_tool_call(name: &str, mut args: serde_json::Value) -> Result<Parsed
         // })),
         // "final_answer" => Ok(ParsedCall::Final(field_str(&args, "content")?)),
         // other => Err(AppError::UnknownTool(other.to_string())),
-
-    "retrieveschema" => {
-        println!("
+        "retrieveschema" => {
+            println!(
+                "
 >>>>>>>>> Tool Called : retrieve_schema <<<<<<<<<
-");
-        Ok(ParsedCall::Tool(
-        ToolCall::RetrieveSchema {
-            query: field_str(&args, "query")?,
-            database_id: field_uuid_opt(&args, "database_id"),
-            top_k: args
-                .get("top_k")
-                .and_then(|v| v.as_u64())
-                .unwrap_or(5) as usize,
+"
+            );
+            Ok(ParsedCall::Tool(ToolCall::RetrieveSchema {
+                query: field_str(&args, "query")?,
+                database_id: field_uuid_opt(&args, "database_id"),
+                top_k: args.get("top_k").and_then(|v| v.as_u64()).unwrap_or(5) as usize,
+            }))
         }
-    ))},
 
-    "generatesql" => {
-
-        println!("
+        "generatesql" => {
+            println!(
+                "
 >>>>>>>>> Tool Called : generate_sql <<<<<<<<<
-");
-        Ok(ParsedCall::Tool(
-        ToolCall::GenerateSql {
-            natural_language: field_str(&args, "natural_language")?,
-            schema_context: field_str(&args, "schema_context")?,
-            database_id: field_uuid(&args, "database_id")?,
+"
+            );
+            Ok(ParsedCall::Tool(ToolCall::GenerateSql {
+                natural_language: field_str(&args, "natural_language")?,
+                schema_context: field_str(&args, "schema_context")?,
+                database_id: field_uuid(&args, "database_id")?,
+            }))
         }
-    ))},
 
-    "validatesql" => {
-
-        println!("
+        "validatesql" => {
+            println!(
+                "
 >>>>>>>>> Tool Called : validate_sql <<<<<<<<<
-");
-        Ok(ParsedCall::Tool(
-        ToolCall::ValidateSql {
-            sql: field_str(&args, "sql")?,
-            database_id: field_uuid(&args, "database_id")?,
+"
+            );
+            Ok(ParsedCall::Tool(ToolCall::ValidateSql {
+                sql: field_str(&args, "sql")?,
+                database_id: field_uuid(&args, "database_id")?,
+            }))
         }
-    ))},
 
-    "executesql" => {
-        println!("
+        "executesql" => {
+            println!(
+                "
 >>>>>>>>> Tool Called : execute_sql <<<<<<<<<
-");
-        Ok(ParsedCall::Tool(
-        ToolCall::ExecuteSql {
-            database_id: field_uuid(&args, "database_id")?,
-            sql: field_str(&args, "sql")?,
+"
+            );
+            Ok(ParsedCall::Tool(ToolCall::ExecuteSql {
+                database_id: field_uuid(&args, "database_id")?,
+                sql: field_str(&args, "sql")?,
+            }))
         }
-    ))},
 
-    "finalanswer" => Ok(ParsedCall::Final(
-        field_str(&args, "content")?
-    )),
+        "finalanswer" => Ok(ParsedCall::Final(field_str(&args, "content")?)),
 
-    other => Err(AppError::UnknownTool(other.to_string())),
+        other => Err(AppError::UnknownTool(other.to_string())),
     }
 }
 
@@ -202,9 +195,12 @@ fn field_str(args: &serde_json::Value, key: &str) -> Result<String, AppError> {
 
 fn field_uuid(args: &serde_json::Value, key: &str) -> Result<Uuid, AppError> {
     let s = field_str(args, key)?;
-    Uuid::parse_str(&s).map_err(|_| AppError::BadRequest(format!("field `{key}` is not a valid uuid")))
+    Uuid::parse_str(&s)
+        .map_err(|_| AppError::BadRequest(format!("field `{key}` is not a valid uuid")))
 }
 
 fn field_uuid_opt(args: &serde_json::Value, key: &str) -> Option<Uuid> {
-    args.get(key).and_then(|v| v.as_str()).and_then(|s| Uuid::parse_str(s).ok())
+    args.get(key)
+        .and_then(|v| v.as_str())
+        .and_then(|s| Uuid::parse_str(s).ok())
 }

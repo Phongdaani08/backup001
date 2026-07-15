@@ -1,5 +1,7 @@
 import assert from 'assert'
-import { encryptSession, decryptSession, getSession } from './session'
+import { getSession } from './session'
+
+const SECRET = process.env.SESSION_SECRET || 'default-session-secret-must-be-32-chars-long'
 
 // Helper to construct a request-like object
 function makeRequest(cookies: string) {
@@ -13,115 +15,97 @@ function makeRequest(cookies: string) {
   } as unknown as Request
 }
 
+// Helper to sign JWT in Web Crypto for tests
+async function signJwtForTest(payload: any, secret: string): Promise<string> {
+  const encoder = new TextEncoder()
+  const header = { alg: 'HS256', typ: 'JWT' }
+  
+  const b64url = (json: any) =>
+    btoa(JSON.stringify(json))
+      .replace(/=/g, '')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+
+  const headerB64 = b64url(header)
+  const payloadB64 = b64url(payload)
+  const message = `${headerB64}.${payloadB64}`
+
+  const secretKey = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  )
+
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    secretKey,
+    encoder.encode(message)
+  )
+
+  const sigB64 = btoa(String.fromCharCode(...new Uint8Array(signature)))
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+
+  return `${message}.${sigB64}`
+}
+
 async function runTests() {
-  console.log('--- STARTING SESSION UNIT TESTS ---')
+  console.log('--- STARTING JWT SESSION UNIT TESTS ---')
 
   try {
-    // Test Case 1: Simple encryption & decryption
-    console.log('Test 1: Simple session encryption and decryption...')
-    const originalData = {
-      user: {
-        email: 'test@company.com',
-        name: 'test',
-        roles: ['user']
-      },
-      accessToken: 'token-abc',
-      refreshToken: 'refresh-abc',
-      expiresAt: Date.now() + 60000
+    const originalUser = {
+      sub: 'user-uuid-1234',
+      email: 'test@company.com',
+      name: 'Test User',
+      roles: ['user'],
+      permissions: ['chat:read'],
+      sid: 'session-uuid-5678',
+      exp: Math.floor(Date.now() / 1000) + 120 // valid for 2 minutes
     }
 
-    const encrypted = encryptSession(originalData)
-    assert.ok(encrypted, 'Encrypted string should be truthy')
-    assert.ok(encrypted.includes(':'), 'Encrypted string should contain IV separator')
+    // Test Case 1: Valid JWT token verification
+    console.log('Test 1: Verification of a valid signed JWT session cookie...')
+    const jwt = await signJwtForTest(originalUser, SECRET)
+    const req = makeRequest(`genbi_session=${jwt}`)
+    const session = await getSession(req)
 
-    const decrypted = decryptSession(encrypted)
-    assert.deepStrictEqual(decrypted, originalData, 'Decrypted data should match original data')
+    assert.ok(session, 'Session should be valid')
+    assert.strictEqual(session.user.id, originalUser.sub, 'User ID should match sub claim')
+    assert.strictEqual(session.user.email, originalUser.email, 'User email should match')
+    assert.strictEqual(session.accessToken, originalUser.sid, 'Access token should match session ID (sid)')
     console.log('✓ Test 1 passed')
 
-    // Test Case 2: Decryption of corrupted payload
-    console.log('Test 2: Decrypting corrupted session payload...')
-    const corruptEncrypted = encrypted.substring(0, encrypted.length - 5) + 'xxxxx'
-    const resultCorrupted = decryptSession(corruptEncrypted)
-    assert.strictEqual(resultCorrupted, null, 'Corrupted decryption should return null gracefully')
+    // Test Case 2: Verification of expired JWT token
+    console.log('Test 2: Verification of an expired JWT session cookie...')
+    const expiredUser = {
+      ...originalUser,
+      exp: Math.floor(Date.now() / 1000) - 10 // expired 10 seconds ago
+    }
+    const expiredJwt = await signJwtForTest(expiredUser, SECRET)
+    const reqExpired = makeRequest(`genbi_session=${expiredJwt}`)
+    const sessionExpired = await getSession(reqExpired)
+
+    assert.strictEqual(sessionExpired, null, 'Expired session should return null')
     console.log('✓ Test 2 passed')
 
-    // Test Case 3: Read single session cookie
-    console.log('Test 3: Reading single session cookie...')
-    const req = makeRequest(`genbi_session=${encodeURIComponent(encrypted)}`)
-    const session = getSession(req)
-    assert.deepStrictEqual(session, originalData, 'getSession should retrieve and decrypt single session cookie')
+    // Test Case 3: Verification of JWT token with invalid signature
+    console.log('Test 3: Verification of a JWT with an invalid signature...')
+    const badJwt = await signJwtForTest(originalUser, 'completely-different-wrong-secret-key-xyz')
+    const reqBad = makeRequest(`genbi_session=${badJwt}`)
+    const sessionBad = await getSession(reqBad)
+
+    assert.strictEqual(sessionBad, null, 'Session with wrong signature should be rejected and return null')
     console.log('✓ Test 3 passed')
 
-    // Test Case 4: Read chunked session cookies
-    console.log('Test 4: Reading chunked session cookies...')
-    // Manually split the encrypted string into two chunks
-    const halfLen = Math.floor(encrypted.length / 2)
-    const chunk0 = encrypted.substring(0, halfLen)
-    const chunk1 = encrypted.substring(halfLen)
-
-    const chunkedCookies = `genbi_session.0=${encodeURIComponent(chunk0)}; genbi_session.1=${encodeURIComponent(chunk1)}; genbi_session_chunks=2`
-    const reqChunked = makeRequest(chunkedCookies)
-    const sessionChunked = getSession(reqChunked)
-    assert.deepStrictEqual(sessionChunked, originalData, 'getSession should combine and decrypt chunked cookies')
-    console.log('✓ Test 4 passed')
-
-    // Test Case 5: Deduplication Lock for Concurrent Token Refreshes
-    console.log('Test 5: Testing concurrent token refresh lock...')
-    // We simulate the deduplication map logic we built in the session API route:
-    const activeRefreshPromises = new Map<string, Promise<any>>()
-    let callCount = 0
-
-    // Mock refresh function that increments count
-    async function mockRefreshAccessToken(refreshToken: string) {
-      callCount++
-      await new Promise((resolve) => setTimeout(resolve, 50)) // simulate network delay
-      return {
-        accessToken: `new-access-${refreshToken}`,
-        refreshToken: `new-refresh-${refreshToken}`,
-        idToken: `new-id-${refreshToken}`,
-        expiresIn: 3600
-      }
-    }
-
-    const testRefreshToken = 'mock-refresh-token-123'
-
-    // Simulate 3 concurrent API requests arriving almost simultaneously
-    const triggerRefresh = () => {
-      let promise = activeRefreshPromises.get(testRefreshToken)
-      if (!promise) {
-        promise = mockRefreshAccessToken(testRefreshToken)
-          .then((res) => {
-            activeRefreshPromises.delete(testRefreshToken)
-            return res
-          })
-          .catch((err) => {
-            activeRefreshPromises.delete(testRefreshToken)
-            throw err
-          })
-        activeRefreshPromises.set(testRefreshToken, promise)
-      }
-      return promise
-    }
-
-    const [res1, res2, res3] = await Promise.all([
-      triggerRefresh(),
-      triggerRefresh(),
-      triggerRefresh()
-    ])
-
-    assert.strictEqual(callCount, 1, 'Only one refresh network request should be initiated')
-    assert.strictEqual(res1.accessToken, `new-access-${testRefreshToken}`, 'Result 1 should have correct token')
-    assert.strictEqual(res2.accessToken, `new-access-${testRefreshToken}`, 'Result 2 should have identical token')
-    assert.strictEqual(res3.accessToken, `new-access-${testRefreshToken}`, 'Result 3 should have identical token')
-    assert.strictEqual(activeRefreshPromises.size, 0, 'Refresh promise should be cleared from map after resolution')
-    console.log('✓ Test 5 passed')
-
     console.log('==================================================')
-    console.log('SUCCESS: ALL SESSION HANDLING UNIT TESTS PASSED!')
+    console.log('SUCCESS: ALL JWT SESSION HANDLING UNIT TESTS PASSED!')
     console.log('==================================================')
     process.exit(0)
   } catch (err: any) {
-    console.error('❌ Unit test assertion failed:')
+    console.error('❌ JWT Session unit test assertion failed:')
     console.error(err)
     process.exit(1)
   }

@@ -1,0 +1,209 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="ZlWJOhTUZRU4Ipsah1Zc">
+    <mxGraphModel dx="1270" dy="884" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-272" parent="1" style="swimlane;html=1;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=30;horizontalStack=1;" value="AI GenBI: Text-to-SQL Vertical Agentic Workflow" vertex="1">
+          <mxGeometry height="920" width="930" x="50" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-273" parent="0Wt-o3QNe2zS5_LLGV5E-272" style="swimlane;html=1;startSize=30;horizontal=1;" value="User" vertex="1">
+          <mxGeometry height="890" width="220" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-274" parent="0Wt-o3QNe2zS5_LLGV5E-273" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="พิมพ์คำถาม&#xa;(Prompt)" vertex="1">
+          <mxGeometry height="50" width="80" x="70" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-275" parent="0Wt-o3QNe2zS5_LLGV5E-273" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="ดู Dashboard /&#xa;Pin Chart" vertex="1">
+          <mxGeometry height="50" width="100" x="55" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-276" parent="0Wt-o3QNe2zS5_LLGV5E-273" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f4cccc;strokeColor=#b85450;" value="End" vertex="1">
+          <mxGeometry height="50" width="50" x="80" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-301" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-273" source="0Wt-o3QNe2zS5_LLGV5E-275" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#6c8ebf;" target="0Wt-o3QNe2zS5_LLGV5E-276">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="80" y="870" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-277" parent="0Wt-o3QNe2zS5_LLGV5E-272" style="swimlane;html=1;startSize=30;horizontal=1;" value="Next.js Frontend &amp; BFF" vertex="1">
+          <mxGeometry height="890" width="220" x="220" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-278" parent="0Wt-o3QNe2zS5_LLGV5E-277" style="rounded=1;whiteSpace=wrap;html=1;" value="Check Auth &amp;&#xa;Workspace Perm." vertex="1">
+          <mxGeometry height="50" width="110" x="55" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-279" parent="0Wt-o3QNe2zS5_LLGV5E-277" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8d7da;strokeColor=#b02a37;" value="Show Error to User&#xa;(UI Notification)" vertex="1">
+          <mxGeometry height="50" width="120" x="50" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-280" parent="0Wt-o3QNe2zS5_LLGV5E-277" style="rounded=1;whiteSpace=wrap;html=1;" value="Chart Selector &amp;&#xa;Render UI" vertex="1">
+          <mxGeometry height="50" width="100" x="60" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-281" parent="0Wt-o3QNe2zS5_LLGV5E-272" style="swimlane;html=1;startSize=30;horizontal=1;" value="AI Core Service&#xa;(LangGraph &amp; FastAPI)" vertex="1">
+          <mxGeometry height="890" width="260" x="440" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-282" parent="0Wt-o3QNe2zS5_LLGV5E-281" style="rounded=1;whiteSpace=wrap;html=1;" value="Hybrid Retrieval&#xa;(Semantic Context)" vertex="1">
+          <mxGeometry height="50" width="110" x="75" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-283" parent="0Wt-o3QNe2zS5_LLGV5E-281" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" value="LLM Generate SQL&#xa;(Text-to-SQL)" vertex="1">
+          <mxGeometry height="50" width="120" x="70" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-284" parent="0Wt-o3QNe2zS5_LLGV5E-281" style="rhombus;whiteSpace=wrap;html=1;" value="SQLGlot Validation&#xa;&amp; Safety Check" vertex="1">
+          <mxGeometry height="90" width="120" x="70" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-285" parent="0Wt-o3QNe2zS5_LLGV5E-281" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Self-heal / Repair SQL&#xa;(Max 2 Retries)" vertex="1">
+          <mxGeometry height="50" width="120" x="70" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-286" parent="0Wt-o3QNe2zS5_LLGV5E-281" style="rounded=1;whiteSpace=wrap;html=1;" value="Normalize Result &amp;&#xa;Cache (Redis)" vertex="1">
+          <mxGeometry height="50" width="120" x="70" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-291" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-281" source="0Wt-o3QNe2zS5_LLGV5E-282" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" target="0Wt-o3QNe2zS5_LLGV5E-283">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="130" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-308" connectable="0" parent="0Wt-o3QNe2zS5_LLGV5E-291" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;font style=&quot;font-size: 6px;&quot;&gt;Schema, Business Metric ,Semantic&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.0257" y="-1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-292" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-281" source="0Wt-o3QNe2zS5_LLGV5E-283" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" target="0Wt-o3QNe2zS5_LLGV5E-284">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="130" y="360" />
+              <mxPoint x="130" y="435" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-309" connectable="0" parent="0Wt-o3QNe2zS5_LLGV5E-292" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;font style=&quot;font-size: 6px;&quot;&gt;ส่ง SQL ตรวจสอบ AST&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.4567" y="-2" as="geometry">
+            <mxPoint x="2" y="9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-294" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-281" source="0Wt-o3QNe2zS5_LLGV5E-285" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="0Wt-o3QNe2zS5_LLGV5E-283" value="Retry">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="70" y="550" />
+              <mxPoint x="40" y="550" />
+              <mxPoint x="40" y="325" />
+            </Array>
+            <mxPoint x="40" y="530" as="sourcePoint" />
+            <mxPoint x="40" y="300" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-293" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-281" source="0Wt-o3QNe2zS5_LLGV5E-284" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" target="0Wt-o3QNe2zS5_LLGV5E-285" value="Fail / Invalid">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="130" y="480" />
+              <mxPoint x="130" y="555" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-287" parent="0Wt-o3QNe2zS5_LLGV5E-272" style="swimlane;html=1;startSize=30;horizontal=1;" value="Customer Data Source&#xa;(Read-Only)" vertex="1">
+          <mxGeometry height="890" width="230" x="700" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-288" parent="0Wt-o3QNe2zS5_LLGV5E-287" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="Execute Read-Only&#xa;SQL Query" vertex="1">
+          <mxGeometry height="50" width="120" x="55" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-289" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-272" source="0Wt-o3QNe2zS5_LLGV5E-274" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" target="0Wt-o3QNe2zS5_LLGV5E-278">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="330" y="120" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-306" connectable="0" parent="0Wt-o3QNe2zS5_LLGV5E-289" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=7;" value="(Query) + Session Token" vertex="1">
+          <mxGeometry relative="1" x="0.1193" y="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-290" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-272" source="0Wt-o3QNe2zS5_LLGV5E-278" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;jumpStyle=arc;" target="0Wt-o3QNe2zS5_LLGV5E-282">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="185" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-307" connectable="0" parent="0Wt-o3QNe2zS5_LLGV5E-290" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;font style=&quot;font-size: 7px;&quot;&gt;Authorized&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.1714" y="-1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-295" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-272" source="0Wt-o3QNe2zS5_LLGV5E-285" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#b02a37;dashed=1;" target="0Wt-o3QNe2zS5_LLGV5E-279" value="&lt;font style=&quot;font-size: 7px;&quot;&gt;Max Retries Exceeded&lt;/font&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="450" y="590" />
+              <mxPoint x="450" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-296" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-272" source="0Wt-o3QNe2zS5_LLGV5E-284" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="0Wt-o3QNe2zS5_LLGV5E-288" value="&lt;font style=&quot;font-size: 7px;&quot;&gt;Pass&amp;nbsp;Row Limit &amp;amp; Timeout&lt;/font&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="720" y="465" />
+              <mxPoint x="720" y="465" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-297" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-272" source="0Wt-o3QNe2zS5_LLGV5E-288" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" target="0Wt-o3QNe2zS5_LLGV5E-286">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="820" y="705" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-310" connectable="0" parent="0Wt-o3QNe2zS5_LLGV5E-297" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;font style=&quot;font-size: 9px;&quot;&gt;Raw Data Result&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.4305" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-299" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-272" source="0Wt-o3QNe2zS5_LLGV5E-286" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" target="0Wt-o3QNe2zS5_LLGV5E-280">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="330" y="705" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-311" connectable="0" parent="0Wt-o3QNe2zS5_LLGV5E-299" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;font style=&quot;font-size: 9px;&quot;&gt;Chart Type&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.0128" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-300" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-272" source="0Wt-o3QNe2zS5_LLGV5E-280" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" target="0Wt-o3QNe2zS5_LLGV5E-275">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="110" y="800" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-312" connectable="0" parent="0Wt-o3QNe2zS5_LLGV5E-300" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;font style=&quot;font-size: 4px;&quot;&gt;Chart &amp;amp; SQL จริงให้ตรวจสอบ&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.1147" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-298" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-272" source="0Wt-o3QNe2zS5_LLGV5E-288" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#b02a37;dashed=1;jumpStyle=arc;" target="0Wt-o3QNe2zS5_LLGV5E-279" value="DB Error">
+          <mxGeometry relative="1" x="0.1852" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="810" y="650" />
+              <mxPoint x="330" y="650" />
+            </Array>
+            <mxPoint x="825.0222222222224" y="230" as="sourcePoint" />
+            <mxPoint x="345.02222222222224" y="40" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0Wt-o3QNe2zS5_LLGV5E-305" edge="1" parent="0Wt-o3QNe2zS5_LLGV5E-272" source="0Wt-o3QNe2zS5_LLGV5E-279" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#b02a37;dashed=1;jumpStyle=arc;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="0Wt-o3QNe2zS5_LLGV5E-274" value="&lt;font style=&quot;font-size: 9px;&quot;&gt;Edit Prompt&lt;/font&gt;">
+          <mxGeometry relative="1" x="0.1852" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="110" y="585" />
+            </Array>
+            <mxPoint x="850" y="640" as="sourcePoint" />
+            <mxPoint x="370" y="760" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

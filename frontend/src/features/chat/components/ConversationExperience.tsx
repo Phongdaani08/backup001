@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useRef, useEffect } from 'react';
 import { Alert, Button, Input, Layout, Typography } from 'antd';
 import { BarChartOutlined, SearchOutlined } from '@ant-design/icons';
 import MainLayout from '@/layouts/MainLayout';
@@ -25,9 +25,29 @@ import {
 const { Content } = Layout;
 const { Text } = Typography;
 
+import { createConversation, sendMessageStreaming } from "@/lib/api";
+import type { AgentStep, ToolProgress } from "@/lib/types";
+import AgentTrace from "@/components/AgentTrace";
+
+type Turn = {
+  question: string;
+  steps: AgentStep[];
+  answer: string;
+  reasoning: string;
+  tool_progress: ToolProgress[];
+  done: boolean;
+};
+// Placeholder until real auth is wired up.
+const DEV_USER_ID = "00000000-0000-0000-0000-000000000001";
+const STORAGE_KEY = "text2sql_conversation_id";
+
+
+
+
 // Reusable chart rendering is now handled by DashboardChartRenderer
 
 export function ConversationExperience() {
+
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const messages = useChatStore((state) => state.messages);
   const isProcessing = useChatStore((state) => state.isProcessing);
@@ -36,6 +56,12 @@ export function ConversationExperience() {
   const activeAssistantMessageId = useChatStore((state) => state.activeAssistantMessageId);
   const { submitPrompt, cancel } = useConversationController();
   const hasConversation = messages.length > 0;
+
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   // Sidebar Dashboard Integration
   const [refreshKey, setRefreshKey] = useState(0);
@@ -140,6 +166,80 @@ export function ConversationExperience() {
     window.addEventListener('add-to-dashboard', handleAddPanel);
     return () => window.removeEventListener('add-to-dashboard', handleAddPanel);
   }, [dashboardData]);
+
+  async function handleSend() {
+    const question = input.trim();
+    if (!question || !conversationId || sending) return;
+
+    setInput("");
+    setSending(true);
+    setTurns((prev) => [
+      ...prev,
+      { question, steps: [], tool_progress: [], answer: "", reasoning: "", done: false },
+    ]);
+
+    try {
+      await sendMessageStreaming(conversationId, question, {
+        onStep: (step) => {
+          setTurns((prev) => {
+            const next = [...prev];
+            const last = next[next.length - 1];
+            next[next.length - 1] = { ...last, steps: [...last.steps, step] };
+            return next;
+          });
+        },
+        onToken: (token) => {
+          setTurns((prev) => {
+            const next = [...prev];
+            const last = next[next.length - 1];
+            next[next.length - 1] = { ...last, answer: last.answer + token };
+            return next;
+          });
+        },
+        onReasoning: (token) => {
+          setTurns((prev) => {
+            const next = [...prev];
+            const last = next[next.length - 1];
+
+            next[next.length - 1] = {
+              ...last,
+              reasoning: last.reasoning + token,
+            };
+
+            return next;
+          });
+        },
+        onToolProgress: (tool_progress) => {
+          setTurns((prev) => {
+            const next = [...prev];
+            const last = next[next.length - 1];
+
+            next[next.length - 1] = {
+              ...last,
+              tool_progress: [
+                ...last.tool_progress,
+                tool_progress
+              ]
+            };
+
+            return next;
+          });
+        },
+        onDone: () => {
+          setTurns((prev) => {
+            const next = [...prev];
+            next[next.length - 1] = { ...next[next.length - 1], done: true };
+            return next;
+          });
+        },
+      });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSending(false);
+    }
+  }
+
 
   return (
     <MainLayout currentPath="/chat">

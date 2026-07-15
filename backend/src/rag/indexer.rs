@@ -18,11 +18,20 @@ pub async fn build_schema_chunks(
     let mut pending: Vec<(String, ChunkSource)> = Vec::new();
 
     for table in &schema.tables {
-        let column_list = table.columns.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ");
+        let column_list = table
+            .columns
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
         let table_text = format!(
             "Table `{}`{}. Columns: {}.{}",
             table.name,
-            table.description.as_ref().map(|d| format!(": {d}")).unwrap_or_default(),
+            table
+                .description
+                .as_ref()
+                .map(|d| format!(": {d}"))
+                .unwrap_or_default(),
             column_list,
             if table.primary_keys.is_empty() {
                 String::new()
@@ -30,11 +39,23 @@ pub async fn build_schema_chunks(
                 format!(" Primary key: {}.", table.primary_keys.join(", "))
             }
         );
-        pending.push((table_text, ChunkSource::TableSchema { database_id, table_name: table.name.clone() }));
+        pending.push((
+            table_text,
+            ChunkSource::TableSchema {
+                database_id,
+                table_name: table.name.clone(),
+            },
+        ));
 
         for column in &table.columns {
-            let desc = column.description.clone().unwrap_or_else(|| format!("{} column of type {}", column.name, column.data_type));
-            let column_text = format!("Column `{}.{}` ({}): {}", table.name, column.name, column.data_type, desc);
+            let desc = column
+                .description
+                .clone()
+                .unwrap_or_else(|| format!("{} column of type {}", column.name, column.data_type));
+            let column_text = format!(
+                "Column `{}.{}` ({}): {}",
+                table.name, column.name, column.data_type, desc
+            );
             pending.push((
                 column_text,
                 ChunkSource::ColumnDescription {
@@ -48,8 +69,17 @@ pub async fn build_schema_chunks(
 
     let mut items = Vec::with_capacity(pending.len());
     for (content, source) in pending {
-        let embedding = llm.embed(&content).await.map_err(|e| RagError::Embedding(e.to_string()))?;
-        items.push(EmbeddedItem { id: Uuid::new_v4(), database_id: Some(database_id), embedding, content, source });
+        let embedding = llm
+            .embed(&content)
+            .await
+            .map_err(|e| RagError::Embedding(e.to_string()))?;
+        items.push(EmbeddedItem {
+            id: Uuid::new_v4(),
+            database_id: Some(database_id),
+            embedding,
+            content,
+            source,
+        });
     }
     Ok(items)
 }
@@ -65,12 +95,18 @@ pub async fn index_query_example(
     llm: &dyn LlmClient,
 ) -> Result<EmbeddedItem, RagError> {
     let content = format!("Q: {question}\nSQL: {sql}");
-    let embedding = llm.embed(&content).await.map_err(|e| RagError::Embedding(e.to_string()))?;
+    let embedding = llm
+        .embed(&content)
+        .await
+        .map_err(|e| RagError::Embedding(e.to_string()))?;
     Ok(EmbeddedItem {
         id: Uuid::new_v4(),
         database_id: Some(database_id),
         embedding,
         content,
-        source: ChunkSource::QueryExample { question: question.to_string(), sql: sql.to_string() },
+        source: ChunkSource::QueryExample {
+            question: question.to_string(),
+            sql: sql.to_string(),
+        },
     })
 }

@@ -12,8 +12,6 @@ services:
       POSTGRES_DB: text2sql
     volumes:
       - postgres-backend-data:/var/lib/postgresql/data
-      - ./postgres-init:/docker-entrypoint-initdb.d:ro
-      - ./frontend/database/schema.sql:/frontend-schema.sql:ro
     ports:
       - "5432:5432"
     healthcheck:
@@ -61,11 +59,14 @@ services:
       APP_DATABASE_URL: postgres://postgres:postgres@postgres-backend:5432/text2sql
       LLAMA_CHAT_URL: http://llama-chat:8080
       LLAMA_EMBEDDING_URL: http://llama-embedding:8080
+      REDIS_URL: redis://redis:6379
       RUST_LOG: info
     ports:
       - "9080:9080"
     depends_on:
       postgres-backend:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       llama-chat:
         condition: service_started
@@ -85,8 +86,6 @@ services:
         NEXT_PUBLIC_SESSION_IDLE_MS: ${NEXT_PUBLIC_SESSION_IDLE_MS:-60000}
         NEXT_PUBLIC_DEFAULT_WORKSPACE_ID: ${NEXT_PUBLIC_DEFAULT_WORKSPACE_ID:-mock-workspace-sales-123}
     environment:
-      DATABASE_URL: postgresql://genbi:password@postgres-backend:5432/genbi
-      REDIS_URL: redis://redis:6379
       NEXTAUTH_URL: http://localhost:3000
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-only-change-me-2f9e6c1a4b8d47f0}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -99,7 +98,7 @@ services:
       # Points at a "Core Backend" that isn't part of this repo/compose file
       # yet — the /api/[...path] BFF proxy route will fail until a real
       # service is reachable here.
-      FASTAPI_CORE_URL: ${FASTAPI_CORE_URL:-http://localhost:8000}
+      FASTAPI_CORE_URL: ${FASTAPI_CORE_URL:-http://backend:9080}
     ports:
       - "3000:3000"
     depends_on:
