@@ -1,6 +1,7 @@
 pub mod audit;
 pub mod cookie;
 pub mod dto;
+pub mod extractor;
 pub mod handler;
 pub mod model;
 pub mod password;
@@ -10,6 +11,7 @@ pub mod service;
 pub mod session;
 
 pub use audit::list_audit_logs;
+pub use extractor::CurrentUser;
 pub use handler::{forgot_password, login, logout, register, reset_password, session};
 
 // Shared secret key helper used by sibling sub-modules

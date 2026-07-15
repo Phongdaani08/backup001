@@ -17,6 +17,16 @@ pub struct Conversation {
     pub updated_at: DateTime<Utc>,
 }
 
+/// Lightweight projection of a conversation for list views — deliberately
+/// leaves out `messages` so listing a user's conversations doesn't pull
+/// every message body for every thread.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConversationSummary {
+    pub id: Uuid,
+    pub title: String,
+    pub updated_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Message {
     pub id: Uuid,
@@ -35,17 +45,6 @@ pub enum MessageRole {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-// #[serde(tag = "kind")]
-// pub enum MessageContent {
-//     Text(String),
-//     SqlResult {
-//         sql: String,
-//         result: QueryResult,
-//         explanation: String,
-//     },
-//     AgentTrace(Vec<crate::agent::AgentStep>),
-//     Error(String),
-// }
 #[serde(tag = "kind", content = "data")]
 pub enum MessageContent {
     Text(String),

@@ -1,15 +1,9 @@
 'use client';
 
 import { useMemo, useState, useRef, useEffect } from 'react';
-import { Alert, Button, Input, Layout, Typography } from 'antd';
-import { useTranslations } from 'next-intl';
+import { Button, Input, Layout, Typography } from 'antd';
 import { BarChartOutlined, SearchOutlined } from '@ant-design/icons';
-import MainLayout from '@/layouts/MainLayout';
 import { useChatStore } from '../stores/chat.store';
-import { useConversationController } from '../hooks/useConversationController';
-import { ChatInput } from './ChatInput';
-import { EmptyConversation } from './EmptyConversation';
-import { MessageList } from './MessageList';
 
 import { getDashboardViewById, type FullChartPanel } from '@/features/dashboard/services/DashboardViewData';
 import { EditDashboardModal } from '@/features/dashboard/components/EditDashboardModal';
@@ -26,10 +20,9 @@ import {
 const { Content } = Layout;
 const { Text } = Typography;
 
-import { createConversation, sendMessageStreaming } from "@/lib/api";
+import { createConversation, listConversations, sendMessageStreaming } from "@/lib/api";
 import type { AgentStep, ToolProgress } from "@/lib/types";
 import AgentTrace from "@/components/AgentTrace";
-import DataRefreshWidget from '@/components/DataRefreshWidget';
 
 type Turn = {
   question: string;
@@ -39,8 +32,11 @@ type Turn = {
   tool_progress: ToolProgress[];
   done: boolean;
 };
-// Placeholder until real auth is wired up.
-const DEV_USER_ID = "00000000-0000-0000-0000-000000000001";
+
+// Cache of the last conversation id used on this device, so a page reload
+// doesn't need a round trip to resume. The backend list is still the
+// source of truth — see bootstrapConversation below — since the user's
+// identity now comes from their session cookie, not a client-supplied id.
 const STORAGE_KEY = "text2sql_conversation_id";
 
 
@@ -49,23 +45,82 @@ const STORAGE_KEY = "text2sql_conversation_id";
 // Reusable chart rendering is now handled by DashboardChartRenderer
 
 export function ConversationExperience() {
-  const t = useTranslations('chat');
-  const tDashboard = useTranslations('dashboardView');
 
   const [dashboardOpen, setDashboardOpen] = useState(false);
+  // Still read from the mock chat store: `messages`/`currentSessionId` feed
+  // the dashboard-preview detection below (a message with an
+  // artifacts.dashboardSpec, or a mock session id, picks what the aside
+  // panel shows). The actual conversation thread below this point is real,
+  // driven by `turns` + the backend, not this store.
   const messages = useChatStore((state) => state.messages);
-  const isProcessing = useChatStore((state) => state.isProcessing);
-  const streamStatus = useChatStore((state) => state.streamStatus);
-  const error = useChatStore((state) => state.error);
-  const activeAssistantMessageId = useChatStore((state) => state.activeAssistantMessageId);
-  const { submitPrompt, cancel } = useConversationController();
-  const hasConversation = messages.length > 0;
+  const currentSessionId = useChatStore((state) => state.currentSessionId);
 
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [authError, setAuthError] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const hasConversation = turns.length > 0;
+
+  // Resolve which conversation this session should continue. The backend
+  // now scopes conversations to the authenticated user (derived from the
+  // session cookie, not a client-supplied user_id), so GET
+  // /api/conversations is the source of truth for "which threads are
+  // mine" — localStorage is only a fast-path cache to skip that round
+  // trip when we already know the id and it's still valid.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function bootstrapConversation() {
+      const cachedId = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+
+      try {
+        const conversations = await listConversations();
+        if (cancelled) return;
+
+        if (cachedId && conversations.some((c) => c.id === cachedId)) {
+          setConversationId(cachedId);
+          return;
+        }
+
+        if (conversations.length > 0) {
+          // Cached id was missing/stale (cleared cookies, different
+          // browser, conversation deleted, etc.) — resume the most
+          // recently updated thread instead of silently starting a new one.
+          const mostRecent = conversations[0];
+          localStorage.setItem(STORAGE_KEY, mostRecent.id);
+          setConversationId(mostRecent.id);
+          return;
+        }
+
+        const id = await createConversation([]);
+        if (cancelled) return;
+        localStorage.setItem(STORAGE_KEY, id);
+        setConversationId(id);
+      } catch (err: any) {
+        if (cancelled) return;
+        if (err?.status === 401) {
+          // No valid session — every conversation route requires one now,
+          // so bounce to login rather than leaving the composer silently
+          // disabled with no explanation.
+          window.location.href = '/login';
+          return;
+        }
+        console.error('Failed to load or create conversation', err);
+        setAuthError(true);
+      }
+    }
+
+    bootstrapConversation();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [turns]);
 
   // Sidebar Dashboard Integration
   const [refreshKey, setRefreshKey] = useState(0);
@@ -81,7 +136,6 @@ export function ConversationExperience() {
     [messages],
   );
 
-  const currentSessionId = useChatStore((state) => state.currentSessionId);
   const dashboardId = useMemo(() => {
     if (currentSessionId === 'mock-1') return 'revenue-growth';
     if (currentSessionId === 'mock-2') return 'revenue-growth';
@@ -237,7 +291,11 @@ export function ConversationExperience() {
           });
         },
       });
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
       console.error(err);
     } finally {
       setSending(false);
@@ -246,7 +304,7 @@ export function ConversationExperience() {
 
 
   return (
-    <MainLayout currentPath="/chat">
+    <>
       <Content className="flex min-h-screen flex-col !bg-[#f7f9fc]">
         <div className="sticky top-0 z-20 border-b border-slate-200 bg-white px-4 py-3">
           <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(280px,720px)_minmax(0,1fr)] items-center gap-4">
@@ -254,20 +312,20 @@ export function ConversationExperience() {
               {hasConversation && (
                 <>
                   <Text strong className="text-base text-slate-800">
-                    {t('title') || 'AI GenBI'}
+                    AI GenBI
                   </Text>
                   <div>
                     <Text type="secondary" className="text-xs">
-                      {t('experience') || 'Conversation Experience'}
+                      Conversation Experience
                     </Text>
                   </div>
                 </>
               )}
             </div>
             <Input
-              aria-label={t('searchConversations') || 'Search conversations'}
+              aria-label="Search conversations"
               prefix={<SearchOutlined />}
-              placeholder={t('searchPlaceholder') || 'Find...'}
+              placeholder="Find..."
               className="w-full !rounded-full"
             />
             <div className="flex justify-end">
@@ -277,7 +335,7 @@ export function ConversationExperience() {
                 type={dashboardOpen ? 'primary' : 'default'}
                 className={dashboardOpen ? '!bg-[#071a36]' : undefined}
               >
-                {t('dashboardButton') || 'Dashboard'}
+                Dashboard
               </Button>
             </div>
           </div>
@@ -285,33 +343,61 @@ export function ConversationExperience() {
 
         <div className="flex h-[calc(100vh-85px)] min-h-0">
           <div className="flex min-w-0 flex-1 flex-col">
-            {error && (
-              <div className="mx-auto mt-4 w-full max-w-5xl px-6">
-                <Alert type="error" showIcon message={error} />
-              </div>
-            )}
+            <div className="flex-1 overflow-y-auto px-6 py-6">
+              <div className="max-w-3xl mx-auto space-y-8">
+                {authError && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    Couldn't load your conversations. Check your connection and reload the page.
+                  </div>
+                )}
 
-            {hasConversation ? (
-              <>
-                <MessageList
-                  messages={messages}
-                  streamStatus={streamStatus}
-                  activeAssistantMessageId={activeAssistantMessageId}
-                />
+                {!hasConversation && !authError && (
+                  <p className="text-slate-400 text-sm pt-20 text-center">
+                    Ask a question about your data. The agent will retrieve schema context, write SQL, and run it for you.
+                  </p>
+                )}
 
-                <ChatInput disabled={isProcessing} onSubmit={submitPrompt} onCancel={cancel} />
-              </>
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center px-6">
-                <EmptyConversation />
-                <ChatInput
-                  disabled={isProcessing}
-                  onSubmit={submitPrompt}
-                  onCancel={cancel}
-                  placement="center"
-                />
+                {turns.map((turn, i) => (
+                  <div key={i} className="space-y-2">
+                    <div className="flex justify-end">
+                      <div className="bg-white border border-slate-200 rounded-lg px-4 py-2 text-sm text-slate-800 max-w-lg shadow-sm">
+                        {turn.question}
+                      </div>
+                    </div>
+                    <AgentTrace steps={turn.steps} live={!turn.done && !turn.answer} />
+                    {turn.answer && (
+                      <p className="text-slate-800 leading-relaxed pl-3">
+                        {turn.answer}
+                        {!turn.done && (
+                          <span className="inline-block w-1.5 h-4 bg-amber/70 ml-0.5 align-middle animate-pulse" />
+                        )}
+                      </p>
+                    )}
+                  </div>
+                ))}
+                <div ref={bottomRef} />
               </div>
-            )}
+            </div>
+
+            <div className="border-t border-slate-200 bg-white px-6 py-4">
+              <div className="max-w-3xl mx-auto flex gap-2">
+                <input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                  placeholder="e.g. Which customers had the highest order volume last quarter?"
+                  disabled={sending}
+                  className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-amber/60 disabled:opacity-50"
+                />
+                <button
+                  onClick={handleSend}
+                  disabled={sending || !input.trim() || !conversationId}
+                  className="px-4 py-2.5 rounded-lg bg-amber text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 transition"
+                >
+                  Ask
+                </button>
+              </div>
+            </div>
           </div>
 
           {dashboardOpen && (
@@ -319,7 +405,7 @@ export function ConversationExperience() {
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 flex-shrink-0">
                 <span className="text-2xl font-bold text-slate-900">
-                  {t('dashboardButton') || 'Dashboard'}
+                  Dashboard
                 </span>
                 <div className="flex items-center gap-2">
                   <ShareDashboardModal
@@ -329,7 +415,7 @@ export function ConversationExperience() {
                         className="flex items-center gap-1.5 rounded-lg bg-[#091b39] hover:bg-[#0d2a4f] text-white px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer"
                       >
                         <Share2 className="h-4 w-4" />
-                        {tDashboard('shareButton') || 'Share'}
+                        Share
                       </button>
                     }
                   />
@@ -339,7 +425,7 @@ export function ConversationExperience() {
                     className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer"
                   >
                     <RefreshCw className="h-4 w-4" />
-                    {tDashboard('refreshButton') || 'Refresh'}
+                    Refresh
                   </button>
                   <button
                     type="button"
@@ -347,7 +433,7 @@ export function ConversationExperience() {
                     className="flex items-center gap-1.5 rounded-lg bg-[#091b39] hover:bg-[#0d2a4f] text-white px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer"
                   >
                     <Pencil className="h-4 w-4" />
-                    {tDashboard('editButton') || 'Edit'}
+                    Edit
                   </button>
                 </div>
               </div>
@@ -357,15 +443,9 @@ export function ConversationExperience() {
                 {dashboardData ? (
                   <div className="flex flex-col gap-6">
                     {/* title & subtitle */}
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <h2 className="text-xl font-bold text-slate-900 leading-tight">{dashboardData.title}</h2>
-                        <p className="mt-1 text-xs text-slate-500">{dashboardData.subtitle}</p>
-                      </div>
-                      <DataRefreshWidget
-                        refreshKey={refreshKey}
-                        onRefresh={() => setRefreshKey((k) => k + 1)}
-                      />
+                    <div>
+                      <h2 className="text-xl font-bold text-slate-900 leading-tight">{dashboardData.title}</h2>
+                      <p className="mt-1 text-xs text-slate-500">{dashboardData.subtitle}</p>
                     </div>
 
                     {/* KPI Tiles (4 columns as shown in the requested image) */}
@@ -400,7 +480,7 @@ export function ConversationExperience() {
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-20 text-center">
-                    <p className="text-sm text-slate-500">{t('noDashboardLinked') || 'No dashboard linked to this conversation.'}</p>
+                    <p className="text-sm text-slate-500">No dashboard linked to this conversation.</p>
                   </div>
                 )}
               </div>
@@ -421,6 +501,6 @@ export function ConversationExperience() {
           }}
         />
       )}
-    </MainLayout>
+    </>
   );
 }

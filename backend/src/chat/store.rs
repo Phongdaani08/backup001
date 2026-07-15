@@ -1,7 +1,7 @@
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
-use super::{Conversation, Message, MessageContent, MessageRole};
+use super::{Conversation, ConversationSummary, Message, MessageContent, MessageRole};
 use crate::{
     agent::{AgentState, AgentStepKind},
     error::AppError,
@@ -175,6 +175,48 @@ impl ConversationStore {
         .await?;
 
         Ok(())
+    }
+
+    /// Returns an error unless `user_id` owns `conversation_id`. Every
+    /// conversation-scoped route (read or write) should call this before
+    /// touching the conversation, otherwise "memory" ends up shared by
+    /// anyone who knows the UUID rather than scoped to the user.
+    pub async fn assert_owner(&self, conversation_id: Uuid, user_id: Uuid) -> Result<(), AppError> {
+        let owner: Uuid = sqlx::query_scalar("SELECT user_id FROM conversations WHERE id = $1")
+            .bind(conversation_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(crate::error::DbError::Sqlx)?
+            .ok_or_else(|| AppError::NotFound(format!("conversation {conversation_id}")))?;
+
+        if owner != user_id {
+            return Err(AppError::Forbidden("not your conversation".to_string()));
+        }
+        Ok(())
+    }
+
+    /// Lists conversation summaries for a given user, most recently updated
+    /// first — what the client needs to show "your past conversations" and
+    /// let the user pick a UUID to resume.
+    pub async fn list_for_user(&self, user_id: Uuid) -> Result<Vec<ConversationSummary>, AppError> {
+        let rows = sqlx::query(
+            "SELECT id, title, updated_at FROM conversations WHERE user_id = $1 ORDER BY updated_at DESC",
+        )
+        .bind(user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(crate::error::DbError::Sqlx)?;
+
+        rows.into_iter()
+            .map(|row| {
+                Ok(ConversationSummary {
+                    id: row.try_get("id")?,
+                    title: row.try_get("title")?,
+                    updated_at: row.try_get("updated_at")?,
+                })
+            })
+            .collect::<Result<Vec<_>, sqlx::Error>>()
+            .map_err(|e| crate::error::DbError::Sqlx(e).into())
     }
 
     pub async fn get(&self, id: Uuid) -> Result<Conversation, AppError> {

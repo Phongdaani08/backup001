@@ -82,7 +82,7 @@ pub fn parse_tool_call(name: &str, mut args: serde_json::Value) -> Result<Parsed
     // instead of:
     // {"tool":"retrieve_schema","arguments":{"query":"..."}}
 
-    if !args.get("arguments").is_some() {
+    if args.get("arguments").is_none() {
         if let Some(obj) = args.as_object_mut() {
             obj.remove("tool");
         }

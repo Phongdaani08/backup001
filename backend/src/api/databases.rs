@@ -4,7 +4,6 @@ use axum::{
 };
 use secrecy::Secret;
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
 use uuid::Uuid;
 
 use crate::{

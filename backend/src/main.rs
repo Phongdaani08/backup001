@@ -9,6 +9,7 @@ mod rag;
 use std::sync::Arc;
 
 use axum::{
+    http::{header, HeaderValue, Method},
     routing::{get, post},
     Router,
 };
@@ -54,10 +55,9 @@ async fn main() -> anyhow::Result<()> {
 
     let llm_client: Arc<dyn llm::LlmClient> = match config.llm_provider.as_str() {
         "helix" => Arc::new(HelixClient::new(
-            config
-                .helix_api_key
-                .clone()
-                .ok_or_else(|| anyhow::anyhow!("HELIX_API_KEY must be set when LLM_PROVIDER=helix"))?,
+            config.helix_api_key.clone().ok_or_else(|| {
+                anyhow::anyhow!("HELIX_API_KEY must be set when LLM_PROVIDER=helix")
+            })?,
             config.helix_base_url.clone(),
             config.helix_chat_model.clone(),
             config.llama_embedding_url.clone(),
@@ -105,6 +105,27 @@ async fn main() -> anyhow::Result<()> {
         session_store,
     };
 
+    // `credentials: 'include'` on the frontend means the browser sends the
+    // session cookie cross-origin — that's only allowed with an exact
+    // `Access-Control-Allow-Origin`, never a wildcard, so `permissive()`
+    // (which is `*`) silently breaks every authenticated request.
+    let cors = CorsLayer::new()
+        .allow_origin(
+            config
+                .frontend_origin
+                .parse::<HeaderValue>()
+                .expect("FRONTEND_ORIGIN must be a valid origin, e.g. http://localhost:3000"),
+        )
+        .allow_credentials(true)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
+
     let app = Router::new()
         .route("/health", get(api::health::check))
         .route(
@@ -112,7 +133,10 @@ async fn main() -> anyhow::Result<()> {
             post(api::databases::register).get(api::databases::list),
         )
         .route("/api/databases/:id/reindex", post(api::databases::reindex))
-        .route("/api/conversations", post(api::chat::create_conversation))
+        .route(
+            "/api/conversations",
+            post(api::chat::create_conversation).get(api::chat::list_conversations),
+        )
         .route("/api/conversations/:id", get(api::chat::get_conversation))
         .route(
             "/api/conversations/:id/messages",
@@ -129,7 +153,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/auth/reset-password", post(api::auth::reset_password))
         .route("/api/audit-logs", get(api::auth::list_audit_logs))
         .route("/audit-logs", get(api::auth::list_audit_logs))
-        .layer(CorsLayer::permissive()) // tighten to the Next.js origin in production
+        .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 
@@ -156,6 +180,10 @@ struct AppConfig {
     helix_api_key: Option<String>,
     helix_base_url: String,
     helix_chat_model: String,
+    /// Exact origin the frontend is served from. Needed because credentialed
+    /// requests (cookies) can't use a wildcard `Access-Control-Allow-Origin`
+    /// — see the CORS layer below.
+    frontend_origin: String,
 }
 
 impl AppConfig {
@@ -180,16 +208,9 @@ impl AppConfig {
 
             helix_chat_model: std::env::var("HELIX_CHAT_MODEL")
                 .unwrap_or_else(|_| "qwen.qwen3-coder-next".into()),
+
+            frontend_origin: std::env::var("FRONTEND_ORIGIN")
+                .unwrap_or_else(|_| "http://localhost:3000".into()),
         })
     }
 }
-// impl AppConfig {
-//     fn from_env() -> anyhow::Result<Self> {
-//         Ok(Self {
-//             bind_addr: std::env::var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into()),
-//             app_database_url: std::env::var("APP_DATABASE_URL")?,
-//             anthropic_api_key: std::env::var("ANTHROPIC_API_KEY")?,
-//             voyage_api_key: std::env::var("VOYAGE_API_KEY")?,
-//         })
-//     }
-// }

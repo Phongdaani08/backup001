@@ -24,7 +24,12 @@ pub struct HelixClient {
 }
 
 impl HelixClient {
-    pub fn new(api_key: String, base_url: String, chat_model: String, embedding_base_url: String) -> Self {
+    pub fn new(
+        api_key: String,
+        base_url: String,
+        chat_model: String,
+        embedding_base_url: String,
+    ) -> Self {
         Self {
             http: reqwest::Client::new(),
             api_key,

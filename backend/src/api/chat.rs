@@ -9,22 +9,22 @@ use axum::{
     },
     Json,
 };
-use futures::Stream;
 use serde::{Deserialize, Serialize};
 use tokio_stream::{wrappers::ReceiverStream, StreamExt};
 use uuid::Uuid;
 
 use crate::{
     agent::{AgentEvent, AgentState, AgentStatus},
-    chat::{Conversation, MessageContent, MessageRole},
+    api::auth::CurrentUser,
+    chat::{Conversation, ConversationSummary, MessageContent, MessageRole},
     error::AppError,
     AppState,
 };
 
 #[derive(Debug, Deserialize)]
 pub struct CreateConversationRequest {
-    pub user_id: Uuid,
     pub title: Option<String>,
+    #[serde(default)]
     pub active_database_ids: Vec<Uuid>,
 }
 
@@ -33,8 +33,12 @@ pub struct CreateConversationResponse {
     pub id: Uuid,
 }
 
+/// `user_id` now comes from the authenticated session (`CurrentUser`)
+/// instead of the request body — a client can no longer create, or later
+/// read/post into, a conversation on someone else's behalf.
 pub async fn create_conversation(
     State(state): State<AppState>,
+    user: CurrentUser,
     Json(payload): Json<CreateConversationRequest>,
 ) -> Result<Json<CreateConversationResponse>, AppError> {
     let title = payload
@@ -42,15 +46,27 @@ pub async fn create_conversation(
         .unwrap_or_else(|| "New conversation".to_string());
     let id = state
         .conversation_store
-        .create(payload.user_id, &title, &payload.active_database_ids)
+        .create(user.id, &title, &payload.active_database_ids)
         .await?;
     Ok(Json(CreateConversationResponse { id }))
 }
 
+/// Lists the calling user's own conversations (most recently updated
+/// first) so a client can show conversation history and let the user pick
+/// a UUID to resume — there was previously no way to enumerate these.
+pub async fn list_conversations(
+    State(state): State<AppState>,
+    user: CurrentUser,
+) -> Result<Json<Vec<ConversationSummary>>, AppError> {
+    Ok(Json(state.conversation_store.list_for_user(user.id).await?))
+}
+
 pub async fn get_conversation(
     State(state): State<AppState>,
+    user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Conversation>, AppError> {
+    state.conversation_store.assert_owner(id, user.id).await?;
     Ok(Json(state.conversation_store.get(id).await?))
 }
 
@@ -64,10 +80,15 @@ pub struct SendMessageRequest {
 /// tool result / final answer) instead of waiting for the whole run.
 pub async fn send_message(
     State(state): State<AppState>,
+    user: CurrentUser,
     Path(conversation_id): Path<Uuid>,
     Json(payload): Json<SendMessageRequest>,
-    // ) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, AppError> {
 ) -> Result<Response, AppError> {
+    state
+        .conversation_store
+        .assert_owner(conversation_id, user.id)
+        .await?;
+
     let history = state
         .conversation_store
         .recent_history(conversation_id)
@@ -134,12 +155,5 @@ pub async fn send_message(
         HeaderName::from_static("x-accel-buffering"),
         HeaderValue::from_static("no"),
     );
-    // let stream = ReceiverStream::new(rx).map(|step| {
-    //     let event = Event::default()
-    //         .json_data(step)
-    //         .unwrap_or_else(|_| Event::default().data("{}"));
-    //     Ok(event)
-    // });
     Ok(response)
-    //Ok(Sse::new(stream).keep_alive(KeepAlive::default()))
 }
