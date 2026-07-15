@@ -118,7 +118,7 @@ pub async fn seed_default_users(pool: &PgPool) -> Result<(), anyhow::Error> {
         let count: i64 = count_row.try_get("count").unwrap_or(0);
         if count == 0 {
             tracing::info!("Seeding default audit logs for development...");
-            
+
             // Get user IDs
             let admin_id = sqlx::query!("SELECT id FROM users WHERE email = $1", admin_email)
                 .fetch_one(pool)

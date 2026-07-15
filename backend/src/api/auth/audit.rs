@@ -1,8 +1,12 @@
+use crate::{error::AppError, AppState};
+use axum::{
+    extract::{Query, State},
+    http::HeaderMap,
+    Json,
+};
+use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
-use axum::{extract::{State, Query}, Json, http::HeaderMap};
-use crate::{AppState, error::AppError};
-use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
 pub struct AuditLogsQuery {
@@ -68,13 +72,19 @@ pub async fn list_audit_logs(
 ) -> Result<Json<PaginatedAuditLogsResponse>, AppError> {
     // 1. Authorize: Session validation and audit:read permission verification
     let mut jwt_token = String::new();
-    if let Some(auth_val) = headers.get(axum::http::header::AUTHORIZATION).and_then(|h| h.to_str().ok()) {
+    if let Some(auth_val) = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|h| h.to_str().ok())
+    {
         if auth_val.starts_with("Bearer ") {
             jwt_token = auth_val[7..].to_string();
         }
     }
     if jwt_token.is_empty() {
-        if let Some(cookie_val) = headers.get(axum::http::header::COOKIE).and_then(|h| h.to_str().ok()) {
+        if let Some(cookie_val) = headers
+            .get(axum::http::header::COOKIE)
+            .and_then(|h| h.to_str().ok())
+        {
             if let Some(start) = cookie_val.find("genbi_session=") {
                 let cookie_sub = &cookie_val[start + 14..];
                 let end = cookie_sub.find(';').unwrap_or(cookie_sub.len());
@@ -97,7 +107,9 @@ pub async fn list_audit_logs(
     } else {
         // Attempt 2: Try looking up in Redis session store (in case it is a session ID / UUID token)
         if let Some(session_json) = state.session_store.get_session(&jwt_token).await {
-            if let Ok(session_data) = serde_json::from_str::<crate::api::auth::model::SessionData>(&session_json) {
+            if let Ok(session_data) =
+                serde_json::from_str::<crate::api::auth::model::SessionData>(&session_json)
+            {
                 authenticated = true;
                 permissions = session_data.user.permissions;
             }
@@ -109,12 +121,14 @@ pub async fn list_audit_logs(
     }
 
     if !permissions.iter().any(|p| p == "audit:read") {
-        return Err(AppError::Forbidden("You do not have permission to view audit logs".to_string()));
+        return Err(AppError::Forbidden(
+            "You do not have permission to view audit logs".to_string(),
+        ));
     }
 
     // 2. Query Total Count
     let mut count_builder = sqlx::QueryBuilder::new(
-        "SELECT COUNT(*) FROM audit_logs a LEFT JOIN users u ON a.user_id = u.id"
+        "SELECT COUNT(*) FROM audit_logs a LEFT JOIN users u ON a.user_id = u.id",
     );
 
     // Build common filter conditions
@@ -144,7 +158,7 @@ pub async fn list_audit_logs(
             a.details
         FROM audit_logs a
         LEFT JOIN users u ON a.user_id = u.id
-        "#
+        "#,
     );
 
     build_where_clauses(&mut logs_builder, &query);
@@ -168,7 +182,9 @@ pub async fn list_audit_logs(
     let mut logs = Vec::new();
     for row in rows {
         let id: Uuid = row.try_get("id").map_err(crate::error::DbError::Sqlx)?;
-        let timestamp_dt: chrono::DateTime<chrono::Utc> = row.try_get("timestamp").map_err(crate::error::DbError::Sqlx)?;
+        let timestamp_dt: chrono::DateTime<chrono::Utc> = row
+            .try_get("timestamp")
+            .map_err(crate::error::DbError::Sqlx)?;
         let user_name: Option<String> = row.try_get("user_name").ok();
         let user_email: Option<String> = row.try_get("user_email").ok();
         let action: String = row.try_get("action").map_err(crate::error::DbError::Sqlx)?;
@@ -176,7 +192,9 @@ pub async fn list_audit_logs(
         let resource_id: Option<String> = row.try_get("resource_id").ok();
         let status: String = row.try_get("status").map_err(crate::error::DbError::Sqlx)?;
         let ip_address: Option<String> = row.try_get("ip_address").ok();
-        let details: serde_json::Value = row.try_get("details").map_err(crate::error::DbError::Sqlx)?;
+        let details: serde_json::Value = row
+            .try_get("details")
+            .map_err(crate::error::DbError::Sqlx)?;
 
         let formatted_time = timestamp_dt.format("%d %b %Y %H:%M:%S UTC").to_string();
 
@@ -187,7 +205,7 @@ pub async fn list_audit_logs(
         };
 
         let ip = ip_address.unwrap_or_else(|| "Internal".to_string());
-        
+
         let target = match (resource, resource_id) {
             (Some(r), Some(ri)) => {
                 if ri.is_empty() {
@@ -218,7 +236,11 @@ pub async fn list_audit_logs(
                 .collect::<String>()
                 .to_uppercase()
         };
-        let avatar = if avatar.is_empty() { "U".to_string() } else { avatar };
+        let avatar = if avatar.is_empty() {
+            "U".to_string()
+        } else {
+            avatar
+        };
 
         let payload = serde_json::to_string_pretty(&details).unwrap_or_default();
 
@@ -238,7 +260,10 @@ pub async fn list_audit_logs(
     Ok(Json(PaginatedAuditLogsResponse { logs, total }))
 }
 
-fn build_where_clauses(builder: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, query: &AuditLogsQuery) {
+fn build_where_clauses(
+    builder: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>,
+    query: &AuditLogsQuery,
+) {
     let mut has_where = false;
 
     // Search filter

@@ -1,5 +1,4 @@
 use super::{LoginError, SESSION_TTL_SECONDS};
-use crate::db::session_store::SessionStore;
 use crate::api::auth::audit::log_audit;
 use crate::api::auth::cookie::build_session_cookie;
 use crate::api::auth::model::{Claims, SessionData, SessionUser};
@@ -7,6 +6,7 @@ use crate::api::auth::password::verify_password;
 use crate::api::auth::rate_limit::check_rate_limit;
 use crate::api::auth::repository;
 use crate::api::auth::session::{create_jwt_token, decode_jwt_token};
+use crate::db::session_store::SessionStore;
 use chrono::{DateTime, Duration, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;

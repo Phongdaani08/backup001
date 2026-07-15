@@ -135,7 +135,9 @@ impl ConversationStore {
             .map_err(crate::error::DbError::Sqlx)?;
 
         let generated_sql = state.steps.iter().find_map(|step| match &step.kind {
-            crate::agent::AgentStepKind::ToolResult { result: crate::agent::ToolResult::GeneratedSql { sql } } => Some(sql.clone()),
+            crate::agent::AgentStepKind::ToolResult {
+                result: crate::agent::ToolResult::GeneratedSql { sql },
+            } => Some(sql.clone()),
             _ => None,
         });
 
