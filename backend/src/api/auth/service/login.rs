@@ -196,7 +196,7 @@ pub async fn login_user(
         sid: session_token.clone(),
     };
 
-    let jwt_token = create_jwt_token(&claims).map_err(|e| LoginError::Database(e))?;
+    let jwt_token = create_jwt_token(&claims).map_err(LoginError::Database)?;
     let cookie_header = build_session_cookie(&jwt_token, SESSION_TTL_SECONDS);
 
     // Audit login success

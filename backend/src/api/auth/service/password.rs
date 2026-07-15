@@ -89,7 +89,7 @@ pub async fn execute_reset_password(
         return Err(ResetPasswordError::InvalidToken);
     }
 
-    let password_hash = hash_password(new_password).map_err(|e| ResetPasswordError::Database(e))?;
+    let password_hash = hash_password(new_password).map_err(ResetPasswordError::Database)?;
 
     if let Err(e) =
         repository::update_user_password(&mut tx, &token_row.email, &password_hash).await

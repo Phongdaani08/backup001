@@ -133,7 +133,7 @@ pub async fn create_user_transaction(
     };
 
     // Create workspace
-    let workspace_slug = format!("default-{}", Uuid::new_v4().to_string()[..8].to_string());
+    let workspace_slug = format!("default-{}", &Uuid::new_v4().to_string()[..8]);
     let workspace_id = match sqlx::query!(
         "INSERT INTO workspaces (name, slug, created_by) VALUES ($1, $2, $3) RETURNING id",
         "Default Workspace",
