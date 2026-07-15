@@ -127,6 +127,8 @@ async fn main() -> anyhow::Result<()> {
             post(api::auth::forgot_password),
         )
         .route("/api/auth/reset-password", post(api::auth::reset_password))
+        .route("/api/audit-logs", get(api::auth::list_audit_logs))
+        .route("/audit-logs", get(api::auth::list_audit_logs))
         .layer(CorsLayer::permissive()) // tighten to the Next.js origin in production
         .layer(TraceLayer::new_for_http())
         .with_state(state);

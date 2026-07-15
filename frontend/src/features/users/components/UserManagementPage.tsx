@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Search, UserPlus, MoreVertical, X, Check, BarChart2, Mail, ShieldAlert, UserCheck, ArrowRight, Shield, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -69,6 +70,7 @@ const INITIAL_USERS: User[] = [
 ];
 
 export function UserManagementPage() {
+  const t = useTranslations('users');
   const [users, setUsers] = useState<User[]>(INITIAL_USERS);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("All Roles");
@@ -153,12 +155,12 @@ export function UserManagementPage() {
       {/* Top Header Bar matching Screenshot 8 */}
       <header className="flex items-center justify-between h-[46px] border-b border-slate-200 px-6 shrink-0">
         <div className="flex items-center gap-2">
-          <span className="text-[13px] font-semibold text-gray-800">User Management</span>
+          <span className="text-[13px] font-semibold text-gray-800">{t('pageTitle')}</span>
         </div>
         <div className="relative w-[280px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <Input
-            placeholder="Search users by name, email, or role..."
+            placeholder={t('searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-8 pl-9 text-[12px] border-gray-300 focus-visible:ring-0 bg-slate-50/50"
@@ -171,16 +173,16 @@ export function UserManagementPage() {
         {/* Title row */}
         <div className="flex items-start justify-between mb-6">
           <div>
-            <h1 className="text-[26px] font-bold text-gray-900 tracking-tight leading-tight">User Directory</h1>
+            <h1 className="text-[26px] font-bold text-gray-900 tracking-tight leading-tight">{t('directoryTitle')}</h1>
             <p className="text-[13px] text-gray-500 mt-1">
-              Manage access controls and platform permissions for your organization.
+              {t('directoryDesc')}
             </p>
           </div>
           <button
             onClick={() => setShowAddModal(true)}
             className="bg-[#1a2744] hover:bg-[#243460] text-white text-[12px] font-medium h-9 px-4 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
           >
-            <UserPlus size={14} /> Add New User
+            <UserPlus size={14} /> {t('addNewUserButton')}
           </button>
         </div>
 
@@ -188,38 +190,38 @@ export function UserManagementPage() {
         <div className="grid grid-cols-4 gap-4 mb-6">
           <div className="border border-gray-200 rounded-xl p-4 bg-white shadow-sm">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[12px] text-gray-500 font-medium uppercase tracking-wider">Total Users</span>
+              <span className="text-[12px] text-gray-500 font-medium uppercase tracking-wider">{t('metricTotal')}</span>
               <span className="text-[10px] text-green-700 font-semibold bg-green-50 px-1.5 py-0.5 rounded">+12%</span>
             </div>
             <p className="text-[26px] font-bold text-gray-900 leading-tight">1,284</p>
-            <p className="text-[11px] text-gray-400 mt-1 font-mono">↗ +12% this month</p>
+            <p className="text-[11px] text-gray-400 mt-1 font-mono">{t('metricTotalChange')}</p>
           </div>
 
           <div className="border border-gray-200 rounded-xl p-4 bg-white shadow-sm">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[12px] text-gray-500 font-medium uppercase tracking-wider">Active Now</span>
+              <span className="text-[12px] text-gray-500 font-medium uppercase tracking-wider">{t('metricActive')}</span>
             </div>
             <p className="text-[26px] font-bold text-gray-900 leading-tight">342</p>
             <p className="text-[11px] text-green-700 font-medium mt-1 flex items-center gap-1">
               <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-              Real-time pulse
+              {t('metricActivePulse')}
             </p>
           </div>
 
           <div className="border border-gray-200 rounded-xl p-4 bg-white shadow-sm">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[12px] text-gray-500 font-medium uppercase tracking-wider">Pending Invites</span>
+              <span className="text-[12px] text-gray-500 font-medium uppercase tracking-wider">{t('metricPending')}</span>
             </div>
             <p className="text-[26px] font-bold text-gray-900 leading-tight">18</p>
-            <p className="text-[11px] text-gray-400 mt-1">Expires in 48 hours</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('metricPendingExpiry')}</p>
           </div>
 
           <div className="border border-gray-200 rounded-xl p-4 bg-white shadow-sm">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[12px] text-gray-500 font-medium uppercase tracking-wider">Suspended</span>
+              <span className="text-[12px] text-gray-500 font-medium uppercase tracking-wider">{t('metricSuspended')}</span>
             </div>
             <p className="text-[26px] font-bold text-red-600 leading-tight">4</p>
-            <p className="text-[11px] text-gray-400 mt-1">Policy violations</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('metricSuspendedDesc')}</p>
           </div>
         </div>
 
@@ -228,7 +230,7 @@ export function UserManagementPage() {
           {/* Filters Bar */}
           <div className="flex items-center justify-between gap-4 bg-[#f8fafc] border-b border-gray-200 px-4 py-3">
             <div className="flex items-center gap-3">
-              <span className="text-[12px] font-bold text-gray-700">Filters:</span>
+              <span className="text-[12px] font-bold text-gray-700">{t('filterLabel')}</span>
               {/* Role Filter dropdown */}
               <div className="relative">
                 <select
@@ -236,7 +238,7 @@ export function UserManagementPage() {
                   onChange={(e) => setRoleFilter(e.target.value)}
                   className="h-8 text-[12px] border border-gray-200 rounded-lg px-2 bg-white focus:outline-none"
                 >
-                  <option value="All Roles">All Roles</option>
+                  <option value="All Roles">{t('filterAllRoles')}</option>
                   <option value="Admin">Admin</option>
                   <option value="User">User</option>
                   <option value="Data Analyst">Data Analyst</option>
@@ -251,7 +253,7 @@ export function UserManagementPage() {
                   onChange={(e) => setStatusFilter(e.target.value)}
                   className="h-8 text-[12px] border border-gray-200 rounded-lg px-2 bg-white focus:outline-none"
                 >
-                  <option value="All Status">All Status</option>
+                  <option value="All Status">{t('filterAllStatus')}</option>
                   <option value="Active">Active</option>
                   <option value="Suspended">Suspended</option>
                   <option value="Pending">Pending</option>
@@ -265,11 +267,11 @@ export function UserManagementPage() {
             <div className="min-w-[900px]">
               {/* Table Header */}
               <div className="grid grid-cols-[1.5fr_1fr_1.2fr_1fr_120px] bg-[#f8fafc] border-b border-gray-200">
-                {["User Details", "Role", "Last Active", "Status", "Actions"].map((h, i) => (
-                  <div key={h} className={`px-5 py-3 ${i === 4 ? "flex justify-end" : ""}`}>
-                    <span className="text-[11px] uppercase tracking-wider text-gray-500 font-semibold">{h}</span>
-                  </div>
-                ))}
+                <div className="px-5 py-3"><span className="text-[11px] uppercase tracking-wider text-gray-500 font-semibold">{t('colDetails')}</span></div>
+                <div className="px-5 py-3"><span className="text-[11px] uppercase tracking-wider text-gray-500 font-semibold">{t('colRole')}</span></div>
+                <div className="px-5 py-3"><span className="text-[11px] uppercase tracking-wider text-gray-500 font-semibold">{t('colLastActive')}</span></div>
+                <div className="px-5 py-3"><span className="text-[11px] uppercase tracking-wider text-gray-500 font-semibold">{t('colStatus')}</span></div>
+                <div className="px-5 py-3 flex justify-end"><span className="text-[11px] uppercase tracking-wider text-gray-500 font-semibold">{t('colActions')}</span></div>
               </div>
 
               {/* Table Rows */}
@@ -339,7 +341,7 @@ export function UserManagementPage() {
                           onClick={() => setSelectedUser(user)}
                           className="w-full px-3 py-1.5 text-[12px] text-gray-700 hover:bg-gray-100 flex items-center gap-1.5"
                         >
-                          <BarChart2 size={12} /> Usage Stats
+                          <BarChart2 size={12} /> {t('actionUsageStats')}
                         </button>
                         <button
                           onClick={() => toggleUserStatus(user.id)}
@@ -349,11 +351,11 @@ export function UserManagementPage() {
                         >
                           {user.status === "Active" ? (
                             <>
-                              <ShieldAlert size={12} /> Suspend User
+                              <ShieldAlert size={12} /> {t('actionSuspend')}
                             </>
                           ) : (
                             <>
-                              <UserCheck size={12} /> Reactivate
+                              <UserCheck size={12} /> {t('actionReactivate')}
                             </>
                           )}
                         </button>
@@ -363,14 +365,14 @@ export function UserManagementPage() {
                 </div>
               ))}
               {filteredUsers.length === 0 && (
-                <div className="px-5 py-12 text-center text-gray-400 text-[13px]">No users match the search filters.</div>
+                <div className="px-5 py-12 text-center text-gray-400 text-[13px]">{t('noResults')}</div>
               )}
             </div>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
         </div>
         <div className="mt-4 flex items-center justify-between text-[12px] text-gray-500 px-2">
-          <span>Showing 1 to {filteredUsers.length} of 1,284 users</span>
+          <span>{t('entriesFooter', { count: filteredUsers.length, total: 1284 })}</span>
           <div className="flex gap-1.5">
             <Button variant="outline" size="sm" className="h-8 w-8 p-0" disabled>
               &lt;
@@ -396,51 +398,51 @@ export function UserManagementPage() {
             <button onClick={resetAddModal} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
               <X size={18} />
             </button>
-            <h2 className="text-[16px] font-bold text-gray-900 mb-1">Add New User</h2>
-            <p className="text-[12px] text-gray-500 mb-5">Create an account and assign a platform permission role.</p>
+            <h2 className="text-[16px] font-bold text-gray-900 mb-1">{t('addModalTitle')}</h2>
+            <p className="text-[12px] text-gray-500 mb-5">{t('addModalDesc')}</p>
 
             {inviteProgress === 0 && (
               <form onSubmit={handleInviteUser} className="space-y-4">
                 <div>
-                  <label className="text-[12px] font-semibold text-gray-700 mb-1 block">Full Name</label>
+                  <label className="text-[12px] font-semibold text-gray-700 mb-1 block">{t('labelFullName')}</label>
                   <Input
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    placeholder="e.g. Jordan Dax"
+                    placeholder={t('placeholderFullName')}
                     className="h-9 text-[13px]"
                   />
                 </div>
                 <div>
-                  <label className="text-[12px] font-semibold text-gray-700 mb-1 block">Email Address</label>
+                  <label className="text-[12px] font-semibold text-gray-700 mb-1 block">{t('labelEmail')}</label>
                   <Input
                     required
                     type="email"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    placeholder="e.g. jordan.dax@enterprise.com"
+                    placeholder={t('placeholderEmail')}
                     className="h-9 text-[13px]"
                   />
                 </div>
                 <div>
-                  <label className="text-[12px] font-semibold text-gray-700 mb-1 block">Assigned Role</label>
+                  <label className="text-[12px] font-semibold text-gray-700 mb-1 block">{t('labelRole')}</label>
                   <select
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value as any)}
                     className="w-full h-9 text-[13px] border border-gray-300 rounded px-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400"
                   >
-                    <option value="User">User (Viewer)</option>
-                    <option value="Admin">Admin (Full Administrator)</option>
-                    <option value="Data Analyst">Data Analyst (Editor)</option>
-                    <option value="Business Analyst">Business Analyst (Editor)</option>
+                    <option value="User">{t('roleUser')}</option>
+                    <option value="Admin">{t('roleAdmin')}</option>
+                    <option value="Data Analyst">{t('roleDataAnalyst')}</option>
+                    <option value="Business Analyst">{t('roleBusinessAnalyst')}</option>
                   </select>
                 </div>
                 <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
                   <Button variant="outline" size="sm" type="button" onClick={resetAddModal} className="text-[12px]">
-                    Cancel
+                    {t('cancelBtn')}
                   </Button>
                   <Button type="submit" size="sm" className="bg-[#1a2744] hover:bg-[#243460] text-white text-[12px]">
-                    Send Invite Link
+                    {t('sendInviteBtn')}
                   </Button>
                 </div>
               </form>
@@ -449,19 +451,19 @@ export function UserManagementPage() {
             {inviteProgress === 1 && (
               <div className="py-8 flex flex-col items-center justify-center text-center">
                 <Loader2 size={36} className="text-blue-900 animate-spin mb-4" />
-                <p className="text-[13px] font-semibold text-gray-900">Provisioning Account Credentials...</p>
+                <p className="text-[13px] font-semibold text-gray-900">{t('stateCredentials')}</p>
                 <div className="mt-4 w-[280px] space-y-2 text-[11px] text-gray-400">
                   <div className="flex items-center gap-1.5 justify-center">
                     <Check size={11} className="text-green-500" strokeWidth={3} />
-                    <span>User Profile registration</span>
+                    <span>{t('stateProfile')}</span>
                   </div>
                   <div className="flex items-center gap-1.5 justify-center">
                     <Loader2 size={11} className="animate-spin text-blue-900" />
-                    <span>Generating temporal security key</span>
+                    <span>{t('stateSecurityKey')}</span>
                   </div>
                   <div className="flex items-center gap-1.5 justify-center">
                     <span className="w-1.5 h-1.5 bg-gray-200 rounded-full" />
-                    <span>Dispatching email setup token</span>
+                    <span>{t('stateDispatch')}</span>
                   </div>
                 </div>
               </div>
@@ -473,26 +475,26 @@ export function UserManagementPage() {
                   <div className="w-12 h-12 bg-green-50 rounded-full flex items-center justify-center mb-3">
                     <Mail size={22} className="text-green-600" />
                   </div>
-                  <h3 className="text-[15px] font-bold text-gray-900">Invitation Sent!</h3>
+                  <h3 className="text-[15px] font-bold text-gray-900">{t('inviteSuccessTitle')}</h3>
                   <p className="text-[12px] text-gray-500 mt-1 max-w-xs">
-                    Temporary credential link has been generated and sent to <span className="font-semibold text-gray-900">{newEmail}</span>.
+                    {t('inviteSuccessDesc', { email: newEmail })}
                   </p>
                 </div>
 
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 mb-5 text-[12px]">
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-500">Auto Password</span>
+                    <span className="text-gray-500">{t('labelAutoPassword')}</span>
                     <span className="font-mono text-gray-900 font-bold bg-white px-2 py-0.5 rounded border border-gray-200">{tempPassword}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-500">Security Access</span>
+                    <span className="text-gray-500">{t('labelSecurityAccess')}</span>
                     <span className="font-medium text-gray-900">{newRole} permissions</span>
                   </div>
                 </div>
 
                 <div className="flex justify-center border-t border-gray-100 pt-4">
                   <Button onClick={resetAddModal} className="w-full bg-[#1a2744] hover:bg-[#243460] text-white text-[12px]">
-                    Done
+                    {t('btnDone')}
                   </Button>
                 </div>
               </div>
@@ -515,7 +517,7 @@ export function UserManagementPage() {
             <div className="flex items-center justify-between pb-4 border-b border-gray-150 mb-5">
               <div className="flex items-center gap-2">
                 <BarChart2 size={16} className="text-blue-900" />
-                <h2 className="text-[15px] font-bold text-gray-900">AI GENBI Usage Analysis</h2>
+                <h2 className="text-[15px] font-bold text-gray-900">{t('drawerTitle')}</h2>
               </div>
               <button onClick={() => setSelectedUser(null)} className="text-gray-400 hover:text-gray-600">
                 <X size={18} />
@@ -532,7 +534,7 @@ export function UserManagementPage() {
                 <p className="text-[11px] text-gray-500 mt-0.5 truncate">{selectedUser.email}</p>
                 <div className="flex items-center gap-1.5 mt-1.5">
                   <Shield size={10} className="text-slate-400" />
-                  <span className="text-[10px] text-gray-500 font-mono">{selectedUser.role} Account</span>
+                  <span className="text-[10px] text-gray-500 font-mono">{selectedUser.role} {t('drawerAccountLabel')}</span>
                 </div>
               </div>
             </div>
@@ -540,11 +542,11 @@ export function UserManagementPage() {
             {/* Metrics cards */}
             <div className="grid grid-cols-2 gap-3.5 mb-5">
               <div className="border border-gray-150 rounded-xl p-3 bg-white">
-                <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Queries Run</span>
+                <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">{t('colActions')}</span>
                 <p className="text-[18px] font-bold text-gray-900 mt-1">{selectedUser.usage.queriesRun}</p>
               </div>
               <div className="border border-gray-150 rounded-xl p-3 bg-white">
-                <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Monthly Spend</span>
+                <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">{t('drawerSpendLabel')}</span>
                 <p className="text-[18px] font-bold text-blue-900 mt-1">{selectedUser.usage.monthlyCost}</p>
               </div>
             </div>
@@ -552,20 +554,20 @@ export function UserManagementPage() {
             {/* Usage Details List */}
             <div className="space-y-4 flex-1 overflow-y-auto pr-1">
               <div>
-                <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Metrics Details</h4>
+                <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">{t('colDetails')}</h4>
                 <div className="bg-gray-50 border border-gray-150 rounded-xl p-3.5 space-y-3 text-[12px]">
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Average Query Latency</span>
+                    <span className="text-gray-500">{t('drawerLatencyLabel')}</span>
                     <span className="font-mono font-semibold text-gray-900">{selectedUser.usage.avgLatency}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Preferred AI Model</span>
+                    <span className="text-gray-500">{t('drawerPreferredModel')}</span>
                     <span className="font-mono font-semibold text-gray-950 bg-white px-2 py-0.5 rounded border border-gray-200">
                       {selectedUser.usage.preferredModel}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Tokens Consumed</span>
+                    <span className="text-gray-500">{t('drawerTokensLabel')}</span>
                     <span className="font-mono font-semibold text-gray-900">
                       {selectedUser.usage.tokensUsed.toLocaleString()} tokens
                     </span>
@@ -575,7 +577,7 @@ export function UserManagementPage() {
 
               {/* Simulated Chart */}
               <div>
-                <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Weekly Activity Trend</h4>
+                <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">{t('drawerTrendTitle')}</h4>
                 <div className="border border-gray-150 rounded-xl p-3 bg-white flex items-end justify-between h-[110px] pt-4">
                   {[20, 45, 10, 60, 30, 85, 40].map((val, idx) => {
                     const days = ["M", "T", "W", "T", "F", "S", "S"];
@@ -606,14 +608,14 @@ export function UserManagementPage() {
                   setSelectedUser(null);
                 }}
               >
-                {selectedUser.status === "Active" ? "Suspend User" : "Activate User"}
+                {selectedUser.status === "Active" ? t('actionSuspend') : t('actionReactivate')}
               </Button>
               <Button
                 size="sm"
                 className="bg-[#1a2744] hover:bg-[#243460] text-white text-[12px] h-9"
                 onClick={() => setSelectedUser(null)}
               >
-                Close Analysis
+                {t('drawerBtnClose')}
               </Button>
             </div>
           </div>

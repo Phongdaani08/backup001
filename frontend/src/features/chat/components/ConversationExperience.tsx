@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { Alert, Button, Input, Layout, Typography } from 'antd';
+import { useTranslations } from 'next-intl';
 import { BarChartOutlined, SearchOutlined } from '@ant-design/icons';
 import MainLayout from '@/layouts/MainLayout';
 import { useChatStore } from '../stores/chat.store';
@@ -28,6 +29,7 @@ const { Text } = Typography;
 import { createConversation, sendMessageStreaming } from "@/lib/api";
 import type { AgentStep, ToolProgress } from "@/lib/types";
 import AgentTrace from "@/components/AgentTrace";
+import DataRefreshWidget from '@/components/DataRefreshWidget';
 
 type Turn = {
   question: string;
@@ -47,6 +49,8 @@ const STORAGE_KEY = "text2sql_conversation_id";
 // Reusable chart rendering is now handled by DashboardChartRenderer
 
 export function ConversationExperience() {
+  const t = useTranslations('chat');
+  const tDashboard = useTranslations('dashboardView');
 
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const messages = useChatStore((state) => state.messages);
@@ -250,20 +254,20 @@ export function ConversationExperience() {
               {hasConversation && (
                 <>
                   <Text strong className="text-base text-slate-800">
-                    AI GenBI
+                    {t('title') || 'AI GenBI'}
                   </Text>
                   <div>
                     <Text type="secondary" className="text-xs">
-                      Conversation Experience
+                      {t('experience') || 'Conversation Experience'}
                     </Text>
                   </div>
                 </>
               )}
             </div>
             <Input
-              aria-label="Search conversations"
+              aria-label={t('searchConversations') || 'Search conversations'}
               prefix={<SearchOutlined />}
-              placeholder="Find..."
+              placeholder={t('searchPlaceholder') || 'Find...'}
               className="w-full !rounded-full"
             />
             <div className="flex justify-end">
@@ -273,7 +277,7 @@ export function ConversationExperience() {
                 type={dashboardOpen ? 'primary' : 'default'}
                 className={dashboardOpen ? '!bg-[#071a36]' : undefined}
               >
-                Dashboard
+                {t('dashboardButton') || 'Dashboard'}
               </Button>
             </div>
           </div>
@@ -315,7 +319,7 @@ export function ConversationExperience() {
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 flex-shrink-0">
                 <span className="text-2xl font-bold text-slate-900">
-                  Dashboard
+                  {t('dashboardButton') || 'Dashboard'}
                 </span>
                 <div className="flex items-center gap-2">
                   <ShareDashboardModal
@@ -325,7 +329,7 @@ export function ConversationExperience() {
                         className="flex items-center gap-1.5 rounded-lg bg-[#091b39] hover:bg-[#0d2a4f] text-white px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer"
                       >
                         <Share2 className="h-4 w-4" />
-                        Share
+                        {tDashboard('shareButton') || 'Share'}
                       </button>
                     }
                   />
@@ -335,7 +339,7 @@ export function ConversationExperience() {
                     className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer"
                   >
                     <RefreshCw className="h-4 w-4" />
-                    Refresh
+                    {tDashboard('refreshButton') || 'Refresh'}
                   </button>
                   <button
                     type="button"
@@ -343,7 +347,7 @@ export function ConversationExperience() {
                     className="flex items-center gap-1.5 rounded-lg bg-[#091b39] hover:bg-[#0d2a4f] text-white px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer"
                   >
                     <Pencil className="h-4 w-4" />
-                    Edit
+                    {tDashboard('editButton') || 'Edit'}
                   </button>
                 </div>
               </div>
@@ -353,9 +357,15 @@ export function ConversationExperience() {
                 {dashboardData ? (
                   <div className="flex flex-col gap-6">
                     {/* title & subtitle */}
-                    <div>
-                      <h2 className="text-xl font-bold text-slate-900 leading-tight">{dashboardData.title}</h2>
-                      <p className="mt-1 text-xs text-slate-500">{dashboardData.subtitle}</p>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h2 className="text-xl font-bold text-slate-900 leading-tight">{dashboardData.title}</h2>
+                        <p className="mt-1 text-xs text-slate-500">{dashboardData.subtitle}</p>
+                      </div>
+                      <DataRefreshWidget
+                        refreshKey={refreshKey}
+                        onRefresh={() => setRefreshKey((k) => k + 1)}
+                      />
                     </div>
 
                     {/* KPI Tiles (4 columns as shown in the requested image) */}
@@ -390,7 +400,7 @@ export function ConversationExperience() {
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-20 text-center">
-                    <p className="text-sm text-slate-500">No dashboard linked to this conversation.</p>
+                    <p className="text-sm text-slate-500">{t('noDashboardLinked') || 'No dashboard linked to this conversation.'}</p>
                   </div>
                 )}
               </div>

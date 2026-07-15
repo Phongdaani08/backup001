@@ -32,12 +32,16 @@ export function ChatInput({
   const [value, setValue] = useState('');
   const t = useTranslations('chat');
 
-  const { models } = useModelsStore();
+  const { models, fetchModels } = useModelsStore();
   const activeModels = models.filter(m => m.status);
 
   const [selectedModel, setSelectedModel] = useState(() => {
     return activeModels[0]?.name || 'gpt-4o';
   });
+
+  React.useEffect(() => {
+    fetchModels();
+  }, []);
 
   React.useEffect(() => {
     if (activeModels.length > 0 && !activeModels.some(m => m.name === selectedModel)) {

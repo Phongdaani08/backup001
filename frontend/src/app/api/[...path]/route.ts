@@ -177,6 +177,34 @@ async function proxyHandler(
     }
   }
 
+  // Intercept AI Models endpoints for mock local DB storage
+  if (
+    pathParts[0] === 'v1' &&
+    pathParts[1] === 'models'
+  ) {
+    try {
+      const modelsStore = await import('@/features/ai-models/services/models-store')
+
+      // GET /api/v1/models
+      if (method === 'GET') {
+        const records = modelsStore.getModels()
+        return NextResponse.json(records)
+      }
+
+      // POST /api/v1/models
+      if (method === 'POST') {
+        const body = (await req.json().catch(() => [])) as any[]
+        modelsStore.saveModels(body)
+        return NextResponse.json({ success: true })
+      }
+
+      return NextResponse.json({ error: 'Endpoint not found' }, { status: 404 })
+    } catch (err: any) {
+      console.error('[BFF Models Intercept] Error:', err.message)
+      return NextResponse.json({ error: err.message || 'Models operation failed' }, { status: 500 })
+    }
+  }
+
   // 4. Parse request body (if any)
   let requestBody: unknown | undefined
   if (['POST', 'PUT', 'PATCH'].includes(method)) {

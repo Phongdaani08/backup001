@@ -134,6 +134,39 @@ impl ConversationStore {
             .await
             .map_err(crate::error::DbError::Sqlx)?;
 
+        let generated_sql = state.steps.iter().find_map(|step| match &step.kind {
+            crate::agent::AgentStepKind::ToolResult {
+                result: crate::agent::ToolResult::GeneratedSql { sql },
+            } => Some(sql.clone()),
+            _ => None,
+        });
+
+        if let Some(sql) = generated_sql {
+            let user_id = sqlx::query("SELECT user_id FROM conversations WHERE id = $1")
+                .bind(state.conversation_id)
+                .fetch_optional(&self.pool)
+                .await
+                .ok()
+                .flatten()
+                .and_then(|r| r.try_get::<Uuid, _>("user_id").ok());
+
+            crate::api::auth::audit::log_audit(
+                &self.pool,
+                user_id,
+                "Generated SQL",
+                Some("database"),
+                Some("Sales DW"),
+                "SUCCESS",
+                Some("127.0.0.1"),
+                None,
+                serde_json::json!({
+                    "sql": sql,
+                    "query": state.user_query,
+                }),
+            )
+            .await;
+        }
+
         self.append_message(
             state.conversation_id,
             MessageRole::Assistant,

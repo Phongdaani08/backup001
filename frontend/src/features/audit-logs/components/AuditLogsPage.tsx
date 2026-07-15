@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Search, Filter, Download, X, Copy, Check, FileCode, ShieldAlert, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,73 +11,15 @@ interface AuditLog {
   timestamp: string;
   user: string;
   ip: string;
-  action: "Generated SQL" | "Permission Denied" | "API Authentication" | "Configuration Updated" | "User Login";
+  action: string;
   target: string;
-  status: "Success" | "Denied" | "Warning";
+  status: string;
   avatar: string;
   payload: string;
 }
 
-const INITIAL_LOGS: AuditLog[] = [
-  {
-    id: "EVT-987654321",
-    timestamp: "14 Oct 2026 14:32:05 UTC",
-    user: "Alex Rivera",
-    ip: "192.168.1.4",
-    action: "Generated SQL",
-    target: "Sales DW",
-    status: "Success",
-    avatar: "AR",
-    payload: "SELECT *\nFROM sales\nWHERE region = \"North America\"\nLIMIT 100;",
-  },
-  {
-    id: "EVT-987654322",
-    timestamp: "14 Oct 2026 14:28:12 UTC",
-    user: "Sarah Jenkins",
-    ip: "10.0.45.212",
-    action: "Permission Denied",
-    target: "Dashboard: Revenue (Confidential)",
-    status: "Denied",
-    avatar: "SJ",
-    payload: "{\n  \"action\": \"view_dashboard\",\n  \"resource\": \"Dashboard: Revenue (Confidential)\",\n  \"error\": \"Access denied. Required role: Admin/Editor. User role: Viewer.\"\n}",
-  },
-  {
-    id: "EVT-987654323",
-    timestamp: "14 Oct 2026 14:15:00 UTC",
-    user: "System: DataSync",
-    ip: "Internal Network",
-    action: "API Authentication",
-    target: "Auth Service v2",
-    status: "Success",
-    avatar: "SYS",
-    payload: "{\n  \"client_id\": \"sync-worker-02\",\n  \"scope\": \"read:metadata\",\n  \"grant_type\": \"client_credentials\",\n  \"token_issued\": true\n}",
-  },
-  {
-    id: "EVT-987654324",
-    timestamp: "14 Oct 2026 13:55:42 UTC",
-    user: "Mike Kruger",
-    ip: "203.0.113.45",
-    action: "Configuration Updated",
-    target: "API Gateway Settings",
-    status: "Warning",
-    avatar: "MK",
-    payload: "{\n  \"updated_parameter\": \"api_gateway.rate_limit.max_requests\",\n  \"previous_value\": \"100\",\n  \"new_value\": \"500\",\n  \"reason\": \"High incoming batch volume\"\n}",
-  },
-  {
-    id: "EVT-987654325",
-    timestamp: "14 Oct 2026 13:42:19 UTC",
-    user: "Alex Rivera",
-    ip: "192.168.1.4",
-    action: "User Login",
-    target: "SSO Portal",
-    status: "Success",
-    avatar: "AR",
-    payload: "{\n  \"auth_method\": \"SSO Single Sign-On\",\n  \"identity_provider\": \"Okta Cloud\",\n  \"session_expires_at\": \"14 Oct 2026 21:42:19 UTC\"\n}",
-  },
-];
-
 export function AuditLogsPage() {
-  const [logs, setLogs] = useState<AuditLog[]>(INITIAL_LOGS);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
   const [search, setSearch] = useState("");
   const [dateRange, setDateRange] = useState("Last 24 Hours");
   const [actionFilter, setActionFilter] = useState("All Actions");
@@ -86,22 +28,67 @@ export function AuditLogsPage() {
   const [copied, setCopied] = useState(false);
   const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
 
-  const filteredLogs = logs.filter((log) => {
-    const matchesSearch = log.user.toLowerCase().includes(search.toLowerCase()) || log.target.toLowerCase().includes(search.toLowerCase());
-    const matchesAction = actionFilter === "All Actions" || log.action === actionFilter;
-    const matchesStatus = statusFilter === "All Statuses" || log.status === statusFilter;
-    return matchesSearch && matchesAction && matchesStatus;
-  });
+  // Pagination & Server-side search/filter states
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalLogs, setTotalLogs] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const fetchLogs = async () => {
+    setIsLoading(true);
+    try {
+      const queryParams = new URLSearchParams({
+        limit: pageSize.toString(),
+        offset: ((page - 1) * pageSize).toString(),
+        search: search.trim(),
+        action: actionFilter,
+        status: statusFilter,
+      });
+
+      const response = await fetch(`/api/audit-logs?${queryParams}`);
+      if (response.ok) {
+        const data = await response.json();
+        setLogs(data.logs || []);
+        setTotalLogs(data.total || 0);
+      }
+    } catch (error) {
+      console.error("Failed to fetch audit logs:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchLogs();
+    }, 300); // 300ms debounce for search input
+    return () => clearTimeout(timer);
+  }, [page, pageSize, search, actionFilter, statusFilter]);
+
+  const handleSearchChange = (val: string) => {
+    setSearch(val);
+    setPage(1);
+  };
+
+  const handleActionChange = (val: string) => {
+    setActionFilter(val);
+    setPage(1);
+  };
+
+  const handleStatusChange = (val: string) => {
+    setStatusFilter(val);
+    setPage(1);
+  };
 
   const handleCopyPayload = (payload: string) => {
     navigator.clipboard?.writeText(payload);
     setCopied(true);
-    setTimeout(() => setCopied(null as any), 2000);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <div className="flex flex-col h-full bg-[#f8fafc] relative overflow-hidden">
-      {/* Top Header Bar matching Screenshot 10 */}
+      {/* Top Header Bar */}
       <header className="flex items-center justify-between h-[46px] border-b border-slate-200 px-6 shrink-0 bg-white">
         <span className="text-[13px] font-semibold text-gray-800">Security &amp; Audit Logs</span>
       </header>
@@ -118,7 +105,7 @@ export function AuditLogsPage() {
 
         {/* Card table browser */}
         <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm bg-white">
-          {/* Filters Bar matching Screenshot 10 */}
+          {/* Filters Bar */}
           <div className="bg-[#f8fafc] border-b border-gray-200 p-4 space-y-3.5">
             <div className="grid grid-cols-5 gap-3">
               <div>
@@ -141,7 +128,7 @@ export function AuditLogsPage() {
                   <Input
                     placeholder="Search user..."
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => handleSearchChange(e.target.value)}
                     className="h-8.5 pl-7.5 text-[12px] border-gray-300 focus-visible:ring-0 bg-white"
                   />
                 </div>
@@ -151,7 +138,7 @@ export function AuditLogsPage() {
                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Action Type</label>
                 <select
                   value={actionFilter}
-                  onChange={(e) => setActionFilter(e.target.value)}
+                  onChange={(e) => handleActionChange(e.target.value)}
                   className="w-full h-8.5 text-[12px] border border-gray-300 rounded-lg px-2 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400"
                 >
                   <option value="All Actions">All Actions</option>
@@ -159,7 +146,9 @@ export function AuditLogsPage() {
                   <option value="Permission Denied">Permission Denied</option>
                   <option value="API Authentication">API Authentication</option>
                   <option value="Configuration Updated">Configuration Updated</option>
-                  <option value="User Login">User Login</option>
+                  <option value="USER_LOGIN">User Login</option>
+                  <option value="USER_REGISTER">User Register</option>
+                  <option value="USER_LOGOUT">User Logout</option>
                 </select>
               </div>
 
@@ -177,7 +166,7 @@ export function AuditLogsPage() {
                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 block">Status</label>
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => handleStatusChange(e.target.value)}
                   className="w-full h-8.5 text-[12px] border border-gray-300 rounded-lg px-2 bg-white focus:outline-none"
                 >
                   <option value="All Statuses">All Statuses</option>
@@ -200,7 +189,13 @@ export function AuditLogsPage() {
 
           {/* Table */}
           <ScrollArea className="w-full">
-            <div className="min-w-[900px]">
+            <div className="min-w-[900px] relative">
+              {isLoading && (
+                <div className="absolute inset-0 bg-white/50 backdrop-blur-xs flex items-center justify-center z-10">
+                  <span className="text-[12px] font-medium text-slate-500">Loading logs...</span>
+                </div>
+              )}
+
               {/* Header */}
               <div className="grid grid-cols-[1.2fr_1.5fr_1.5fr_1.5fr_120px] bg-slate-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                 {["Timestamp", "User / IP", "Action", "Target", "Status"].map((h) => (
@@ -211,7 +206,7 @@ export function AuditLogsPage() {
               </div>
 
               {/* Rows */}
-              {filteredLogs.map((log, idx) => {
+              {logs.map((log, idx) => {
                 const isHovered = hoveredRowId === log.id;
                 return (
                   <div
@@ -243,7 +238,7 @@ export function AuditLogsPage() {
 
                     {/* Action */}
                     <div className="px-5 py-3 text-[12px] font-semibold text-gray-800">
-                      {log.action === "Permission Denied" ? (
+                      {log.action === "Permission Denied" || log.action === "USER_LOGIN_FAILED" ? (
                         <span className="text-red-600 flex items-center gap-1">
                           <ShieldAlert size={12} /> {log.action}
                         </span>
@@ -253,7 +248,7 @@ export function AuditLogsPage() {
                     </div>
 
                     {/* Target */}
-                    <div className="px-5 py-3 text-[12px] text-gray-600 font-medium">
+                    <div className="px-5 py-3 text-[12px] text-gray-600 font-medium truncate">
                       {log.target}
                     </div>
 
@@ -272,7 +267,7 @@ export function AuditLogsPage() {
                   </div>
                 );
               })}
-              {filteredLogs.length === 0 && (
+              {!isLoading && logs.length === 0 && (
                 <div className="px-5 py-12 text-center text-gray-400 text-[13px]">No audit logs found.</div>
               )}
             </div>
@@ -282,26 +277,40 @@ export function AuditLogsPage() {
 
         {/* Pagination Footer */}
         <div className="flex items-center justify-between mt-4 text-[12px] text-gray-500 px-2">
-          <span>Showing 1 to {filteredLogs.length} of 12,409 entries</span>
+          <span>
+            Showing {totalLogs === 0 ? 0 : (page - 1) * pageSize + 1} to {Math.min(page * pageSize, totalLogs)} of {totalLogs} entries
+          </span>
           <div className="flex gap-1.5">
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0" disabled>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 w-8 p-0"
+              disabled={page === 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
               &lt;
             </Button>
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0 bg-blue-50/50 text-blue-900 border-blue-200 font-bold">
-              1
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-3 p-0 bg-blue-50/50 text-blue-900 border-blue-200 font-bold"
+            >
+              {page}
             </Button>
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0">2</Button>
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0">3</Button>
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0" disabled>...</Button>
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0">99</Button>
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 w-8 p-0"
+              disabled={page * pageSize >= totalLogs}
+              onClick={() => setPage((p) => p + 1)}
+            >
               &gt;
             </Button>
           </div>
         </div>
       </div>
 
-      {/* ── Log Detail Drawer (Slides in from the right) matching Screenshot 11 ── */}
+      {/* ── Log Detail Drawer ── */}
       {selectedLog && (
         <div
           className="fixed inset-0 bg-black/40 z-40 transition-opacity"
@@ -349,7 +358,7 @@ export function AuditLogsPage() {
               </div>
             </div>
 
-            {/* Payload Box matching Screenshot 11 */}
+            {/* Payload Box */}
             <div className="flex-1 flex flex-col min-h-0 mb-5">
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">

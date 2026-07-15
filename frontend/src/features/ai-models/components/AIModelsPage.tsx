@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { 
   Search, 
   Plus, 
@@ -19,6 +20,7 @@ import {
 import { useAIModelsLogic } from '../hooks/useAIModelsLogic';
 
 export function AIModelsPage() {
+  const t = useTranslations('aiModels');
   const {
     models,
     searchQuery,
@@ -71,12 +73,12 @@ export function AIModelsPage() {
     <div className="flex flex-col h-full bg-[#f8fafc] relative overflow-hidden">
       {/* Top Header Bar matching Screenshot 13 */}
       <header className="flex items-center justify-between h-[46px] border-b border-slate-200 px-6 shrink-0 bg-white">
-        <span className="text-[13px] font-semibold text-gray-800">AI Models &amp; Providers</span>
+        <span className="text-[13px] font-semibold text-gray-800">{t('pageTitle')}</span>
         <button
           onClick={handleOpenModal}
           className="bg-[#091b39] hover:bg-[#0d2a4f] text-white text-[11px] font-semibold h-8 px-4 rounded-lg flex items-center gap-1 cursor-pointer transition-colors"
         >
-          <Plus size={12} /> Add Model
+          <Plus size={12} /> {t('addModelButton')}
         </button>
       </header>
 
@@ -88,14 +90,14 @@ export function AIModelsPage() {
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search models..."
+              placeholder={t('searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-9 pl-8.5 pr-4 rounded-lg border border-gray-200 text-[11.5px] focus:outline-none focus:border-blue-500 bg-white placeholder-gray-400"
             />
           </div>
           <button className="flex items-center gap-1.5 px-3.5 h-9 rounded-lg border border-gray-200 bg-white hover:bg-slate-50 text-[11.5px] text-gray-600 font-semibold cursor-pointer transition-colors">
-            <SlidersHorizontal size={12} /> Filter
+            <SlidersHorizontal size={12} /> {t('filterButton')}
           </button>
         </div>
 
@@ -104,11 +106,11 @@ export function AIModelsPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-gray-100 bg-slate-50 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                <th className="py-4 px-6 font-bold">Provider Name</th>
-                <th className="py-4 px-6 font-bold">Model Type</th>
-                <th className="py-4 px-6 font-bold">Status</th>
-                <th className="py-4 px-6 font-bold">Assigned Workspaces</th>
-                <th className="py-4 px-6 font-bold text-right">Actions</th>
+                <th className="py-4 px-6 font-bold">{t('colProvider')}</th>
+                <th className="py-4 px-6 font-bold">{t('colType')}</th>
+                <th className="py-4 px-6 font-bold">{t('colStatus')}</th>
+                <th className="py-4 px-6 font-bold">{t('colWorkspaces')}</th>
+                <th className="py-4 px-6 font-bold text-right">{t('colActions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -181,7 +183,7 @@ export function AIModelsPage() {
               {models.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-gray-400 text-[12px]">
-                    No models found matching the search criteria.
+                    {t('noResults')}
                   </td>
                 </tr>
               )}
@@ -191,14 +193,14 @@ export function AIModelsPage() {
           {/* Table Footer */}
           <div className="border-t border-gray-100 px-6 py-4 flex items-center justify-between bg-slate-50/50">
             <span className="text-[11px] text-gray-400 font-medium">
-              Showing 1 to {models.length} of {models.length} entries
+              {t('entriesFooter', { count: models.length, total: models.length })}
             </span>
             <div className="flex gap-2">
               <button className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white text-[11px] text-gray-400 font-bold cursor-not-allowed">
-                Previous
+                {t('prevBtn')}
               </button>
               <button className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white text-[11px] text-gray-400 font-bold cursor-not-allowed">
-                Next
+                {t('nextBtn')}
               </button>
             </div>
           </div>
@@ -213,10 +215,10 @@ export function AIModelsPage() {
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4.5 border-b border-gray-100 flex-shrink-0">
               <h3 className="text-[14px] font-bold text-gray-900">
-                {currentStep === 'select_type' && 'Add New AI Model'}
-                {currentStep === 'local_form' && 'Add Local LLM'}
-                {currentStep === 'external_form' && 'Add External AI Provider'}
-                {currentStep === 'access_control' && 'Assign Model Access'}
+                {currentStep === 'select_type' && t('addModelModalTitle')}
+                {currentStep === 'local_form' && t('addLocalTitle')}
+                {currentStep === 'external_form' && t('addExternalTitle')}
+                {currentStep === 'access_control' && t('assignAccessTitle')}
               </h3>
               <button 
                 onClick={() => setModalOpen(false)}
@@ -230,7 +232,7 @@ export function AIModelsPage() {
             {currentStep === 'select_type' && (
               <div className="p-6 space-y-5">
                 <p className="text-[12.5px] text-gray-500 text-center leading-normal">
-                  Select the type of AI model you want to deploy to your environment.
+                  {t('selectTypeDesc')}
                 </p>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -243,8 +245,8 @@ export function AIModelsPage() {
                       <Cpu size={18} className="text-slate-500 group-hover:text-blue-500 transition-colors" />
                     </div>
                     <div>
-                      <h4 className="text-[12.5px] font-bold text-gray-900">Local LLM</h4>
-                      <p className="text-[10px] text-gray-400 mt-1 leading-normal">Host on your own infrastructure</p>
+                      <h4 className="text-[12.5px] font-bold text-gray-900">{t('localLlmBtn')}</h4>
+                      <p className="text-[10px] text-gray-400 mt-1 leading-normal">{t('localLlmDesc')}</p>
                     </div>
                   </button>
 
@@ -257,8 +259,8 @@ export function AIModelsPage() {
                       <Cloud size={18} className="text-slate-500 group-hover:text-blue-500 transition-colors" />
                     </div>
                     <div>
-                      <h4 className="text-[12.5px] font-bold text-gray-900">External AI Provider</h4>
-                      <p className="text-[10px] text-gray-400 mt-1 leading-normal">Connect via API Key</p>
+                      <h4 className="text-[12.5px] font-bold text-gray-900">{t('externalProviderBtn')}</h4>
+                      <p className="text-[10px] text-gray-400 mt-1 leading-normal">{t('externalProviderDesc')}</p>
                     </div>
                   </button>
                 </div>
@@ -269,7 +271,7 @@ export function AIModelsPage() {
             {currentStep === 'local_form' && (
               <div className="p-6 space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Model Name</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{t('labelModelName')}</label>
                   <input
                     type="text"
                     value={localName}
@@ -279,7 +281,7 @@ export function AIModelsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Runtime Endpoint URL</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{t('labelEndpointUrl')}</label>
                   <input
                     type="text"
                     value={localEndpoint}
@@ -287,12 +289,12 @@ export function AIModelsPage() {
                     className="w-full h-9.5 px-3.5 rounded-lg border border-gray-200 text-[12px] bg-white focus:outline-none focus:border-blue-500"
                   />
                   <span className="text-[10px] text-gray-400 leading-normal block">
-                    Ensure the endpoint is accessible from the GenBI core server.
+                    {t('endpointUrlDesc')}
                   </span>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Max Context Length (Tokens)</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{t('labelMaxContext')}</label>
                   <input
                     type="number"
                     value={localContext}
@@ -307,13 +309,13 @@ export function AIModelsPage() {
                     onClick={() => setCurrentStep('select_type')}
                     className="px-4 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-slate-50 text-[12px] font-semibold text-gray-600 cursor-pointer h-9.5 transition-colors"
                   >
-                    Test Model
+                    {t('testModelBtn')}
                   </button>
                   <button 
                     onClick={handleSaveLocal}
                     className="px-4 py-1.5 rounded-lg bg-[#091b39] hover:bg-[#0d2a4f] text-white text-[12px] font-semibold cursor-pointer h-9.5 transition-colors"
                   >
-                    Save &amp; Assign
+                    {t('saveAssignBtn')}
                   </button>
                 </div>
               </div>
@@ -323,7 +325,7 @@ export function AIModelsPage() {
             {currentStep === 'external_form' && (
               <div className="p-6 space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Select Provider Adapter</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{t('labelProviderAdapter')}</label>
                   <select
                     value={externalProvider}
                     onChange={(e) => setExternalProvider(e.target.value)}
@@ -337,7 +339,7 @@ export function AIModelsPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Base URL</label>
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{t('labelBaseUrl')}</label>
                     <input
                       type="text"
                       value={externalUrl}
@@ -346,7 +348,7 @@ export function AIModelsPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Model Name</label>
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{t('labelModelName')}</label>
                     <input
                       type="text"
                       value={externalName}
@@ -360,15 +362,15 @@ export function AIModelsPage() {
                 <div className="border border-slate-100 rounded-xl p-4 bg-slate-50/50 space-y-3">
                   <div className="flex items-center gap-1.5">
                     <Lock size={12} className="text-slate-500" />
-                    <h4 className="text-[11.5px] font-bold text-gray-800">Security Configuration</h4>
+                    <h4 className="text-[11.5px] font-bold text-gray-800">{t('secConfigTitle')}</h4>
                   </div>
                   <p className="text-[10px] text-gray-400 -mt-1 leading-normal">
-                    Bring Your Own Key (BYOK) encryption setup.
+                    {t('secConfigDesc')}
                   </p>
 
                   <div className="space-y-1.5 mt-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400">API Key</label>
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{t('labelApiKey')}</label>
                       <Lock size={11} className="text-gray-300" />
                     </div>
                     <div className="relative">
@@ -387,7 +389,7 @@ export function AIModelsPage() {
                       </button>
                     </div>
                     <span className="text-[9.5px] text-gray-400 leading-normal block">
-                      Key is encrypted at rest using AES-256 and will not be displayed again.
+                      {t('apiKeyHelpText')}
                     </span>
                   </div>
                 </div>
@@ -400,11 +402,11 @@ export function AIModelsPage() {
                       disabled={testingConnection}
                       className="px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-slate-50 text-[12px] font-semibold text-gray-600 cursor-pointer h-9.5 transition-colors disabled:opacity-50"
                     >
-                      {testingConnection ? 'Testing...' : 'Test Connection'}
+                      {testingConnection ? t('testingConn') : t('testConnBtn')}
                     </button>
                     {testSuccess && (
                       <span className="text-emerald-600 text-[10.5px] font-bold flex items-center gap-1">
-                        <Check size={12} className="stroke-[3]" /> Connection Successful
+                        <Check size={12} className="stroke-[3]" /> {t('connSuccessText')}
                       </span>
                     )}
                   </div>
@@ -413,7 +415,7 @@ export function AIModelsPage() {
                     onClick={() => setCurrentStep('access_control')}
                     className="px-4 py-1.5 rounded-lg bg-[#091b39] hover:bg-[#0d2a4f] text-white text-[12px] font-semibold cursor-pointer h-9.5 transition-colors"
                   >
-                    Next: Access Control
+                    {t('nextAccessBtn')}
                   </button>
                 </div>
               </div>
@@ -426,20 +428,20 @@ export function AIModelsPage() {
                 <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-4 flex gap-3">
                   <AlertCircle size={15} className="text-blue-600 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-[12px] font-bold text-blue-900 leading-normal">Configure Workspace Deployment</h4>
+                    <h4 className="text-[12px] font-bold text-blue-900 leading-normal">{t('accessAlertTitle')}</h4>
                     <p className="text-[10px] text-blue-700/80 mt-1 leading-relaxed">
-                      Select which workspaces can access this model's API endpoints and user interfaces. Changes will be propagated within 5 minutes.
+                      {t('accessAlertDesc')}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Target Workspaces</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{t('labelTargetWorkspaces')}</label>
                   <div className="relative">
                     <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                       type="text"
-                      placeholder="Search workspaces to assign..."
+                      placeholder={t('searchWorkspacesPlaceholder')}
                       value={workspaceQuery}
                       onChange={(e) => setWorkspaceQuery(e.target.value)}
                       className="w-full h-9.5 pl-8.5 pr-4 rounded-lg border border-gray-200 text-[12px] bg-white focus:outline-none focus:border-blue-500"
@@ -456,16 +458,16 @@ export function AIModelsPage() {
                     className="w-4 h-4 rounded text-blue-600 border-gray-300 focus:ring-blue-500 cursor-pointer"
                   />
                   <span className="text-[12px] text-gray-700 font-semibold leading-none">
-                    Make available to all workspaces
+                    {t('makeAllWorkspacesCheck')}
                   </span>
                 </label>
 
                 {/* Immediate Activation green toggle switch */}
                 <div className="border border-slate-100 rounded-xl p-4 bg-slate-50/50 flex justify-between items-center">
                   <div>
-                    <h4 className="text-[12px] font-bold text-gray-800">Immediate Activation</h4>
+                    <h4 className="text-[12px] font-bold text-gray-800">{t('immediateActivationTitle')}</h4>
                     <p className="text-[10px] text-gray-400 mt-1 leading-normal">
-                      Enable this model immediately upon deployment. Users can start inferencing right away.
+                      {t('immediateActivationDesc')}
                     </p>
                   </div>
                   <button
@@ -490,13 +492,13 @@ export function AIModelsPage() {
                     onClick={() => setCurrentStep('external_form')}
                     className="px-4 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-slate-50 text-[12px] font-semibold text-gray-600 cursor-pointer h-9.5 transition-colors"
                   >
-                    Cancel
+                    {t('cancelBtn')}
                   </button>
                   <button
                     onClick={handleSaveExternal}
                     className="px-4.5 py-1.5 rounded-lg bg-[#091b39] hover:bg-[#0d2a4f] text-white text-[12px] font-semibold cursor-pointer h-9.5 transition-colors flex items-center gap-1.5"
                   >
-                    Save &amp; Deploy
+                    {t('saveDeployBtn')}
                   </button>
                 </div>
               </div>
