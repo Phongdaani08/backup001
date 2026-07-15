@@ -104,7 +104,8 @@ export function ChatInput({
             onChange={setSelectedModel}
             variant="borderless"
             options={modelOptions}
-            className="min-w-[155px]"
+            className="min-w-[210px] max-w-[280px]"
+            popupMatchSelectWidth={false}
           />
 
           {disabled ? (

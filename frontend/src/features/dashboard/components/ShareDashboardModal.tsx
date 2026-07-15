@@ -60,14 +60,24 @@ const initialPeople: Person[] = [
 
 interface ShareDashboardModalProps {
   trigger?: React.ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export default function ShareDashboardModal({ trigger }: ShareDashboardModalProps = {}) {
+export default function ShareDashboardModal({
+  trigger,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+}: ShareDashboardModalProps = {}) {
   const [publicEnabled, setPublicEnabled] = React.useState(true)
   const [people, setPeople] = React.useState<Person[]>(initialPeople)
   const [inviteEmail, setInviteEmail] = React.useState("")
   const [dialogOpen, setDialogOpen] = React.useState(false)
   const t = useTranslations('shareModal')
+
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : dialogOpen;
+  const onOpenChange = isControlled ? controlledOnOpenChange : setDialogOpen;
 
   const handleInvite = () => {
     const email = inviteEmail.trim()
@@ -125,7 +135,7 @@ export default function ShareDashboardModal({ trigger }: ShareDashboardModalProp
 
   const handleSaveChanges = () => {
     message.success("Permissions and dashboard settings saved successfully!")
-    setDialogOpen(false)
+    onOpenChange(false)
   }
 
   const handleRevokePublicLink = () => {
@@ -134,7 +144,7 @@ export default function ShareDashboardModal({ trigger }: ShareDashboardModalProp
   }
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         render={
           trigger ?? (

@@ -199,7 +199,87 @@ function renderTable(panel: FullChartPanel) {
 }
 
 export function DashboardChartRenderer({ panel, accent }: DashboardChartRendererProps) {
-  switch (panel.chartType) {
+  const type = panel.chartType;
+
+  if (
+    type === "stacked-column" ||
+    type === "clustered-column" ||
+    type === "stacked-column-100" ||
+    type === "waterfall" ||
+    type === "kpi" ||
+    type === "gauge" ||
+    type === "bar"
+  ) {
+    return renderBar(panel, accent);
+  }
+
+  if (
+    type === "stacked-bar" ||
+    type === "clustered-bar" ||
+    type === "stacked-bar-100" ||
+    type === "horizontalBar"
+  ) {
+    return renderHorizontalBar(panel, accent);
+  }
+
+  if (
+    type === "line" ||
+    type === "line-stacked-column" ||
+    type === "line-clustered-column" ||
+    type === "ribbon" ||
+    type === "key-influencers" ||
+    type === "decomposition-tree" ||
+    type === "qa" ||
+    type === "radar"
+  ) {
+    return renderLine(panel, accent);
+  }
+
+  if (
+    type === "area" ||
+    type === "stacked-area"
+  ) {
+    return renderArea(panel, accent);
+  }
+
+  if (
+    type === "pie" ||
+    type === "donut" ||
+    type === "radial-bar" ||
+    type === "polar-area" ||
+    type === "treemap"
+  ) {
+    return renderPie(panel);
+  }
+
+  if (
+    type === "funnel"
+  ) {
+    return renderFunnel(panel, accent);
+  }
+
+  if (
+    type === "scatter" ||
+    type === "bubble"
+  ) {
+    return renderScatter(panel, accent);
+  }
+
+  if (
+    type === "table" ||
+    type === "matrix" ||
+    type === "card" ||
+    type === "multi-row-card" ||
+    type === "slicer" ||
+    type === "smart-narrative" ||
+    type === "heatmap" ||
+    type === "map" ||
+    type === "filled-map"
+  ) {
+    return renderTable(panel);
+  }
+
+  switch (type) {
     case "area": return renderArea(panel, accent);
     case "line": return renderLine(panel, accent);
     case "bar": return renderBar(panel, accent);

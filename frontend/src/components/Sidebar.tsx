@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/features/auth/components/SessionProvider';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Modal } from 'antd';
 import {
   LayoutDashboard,
   Clock,
@@ -18,14 +19,14 @@ import {
   Pin,
   Pencil,
   Trash2,
-  // ไอคอนใหม่สำหรับฝั่ง Admin อ้างอิงจากรูปภาพ
   BookOpen,
   Users,
   Shield,
   Bot,
   FileText,
   BarChart,
-  Database
+  Database,
+  LogOut
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -266,9 +267,10 @@ const MOCK_CUSTOMER_SEGMENT_MESSAGES = [
 
 export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarProps) {
   const router = useRouter();
-  const { user } = useSession();
+  const { user, logout } = useSession();
   const t = useTranslations('sidebar');
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = React.useState(false);
 
   const [history, setHistory] = React.useState<HistoryItem[]>([]);
   const [activeMenuId, setActiveMenuId] = React.useState<string | null>(null);
@@ -487,7 +489,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
       </header>
 
       {/* Main navigation area */}
-      <div className="flex flex-1 flex-col justify-between px-2 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto px-2">
         <section className="flex flex-col gap-3" aria-label="Primary navigation">
           {/* New Chat Button */}
           {!collapsed ? (
@@ -799,29 +801,77 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
             )}
           </button>
 
-          {/* User Profile avatar box */}
-          <div className={`flex items-center gap-3 border-t border-slate-300 py-4 ${collapsed ? 'justify-center px-0' : 'px-2'}`}>
-            <Avatar className="h-10 w-10 border border-slate-300 bg-slate-200">
-              <AvatarFallback className="bg-slate-200 text-slate-800 font-semibold">
-                {userFallback}
-              </AvatarFallback>
-            </Avatar>
-            {!collapsed && (
-              <div className="flex flex-col items-start min-w-0">
-                <p className="whitespace-nowrap text-sm font-semibold leading-5 text-slate-900 truncate max-w-[150px]">
-                  {userName}
-                </p>
-                <p className="whitespace-nowrap text-[10px] font-normal leading-[15px] tracking-[0.5px] text-slate-500 uppercase">
-                  {userRole}
-                </p>
-              </div>
-            )}
-          </div>
         </section>
+      </div>
+
+      {/* Fixed User Profile footer area */}
+      <div className={`border-t border-slate-300 bg-white ${collapsed ? 'py-4 px-0 flex justify-center' : 'p-4'}`}>
+        <div className={`flex items-center gap-3 ${collapsed ? 'flex-col justify-center px-0 gap-2' : 'px-2'}`}>
+          {collapsed ? (
+            <button
+              type="button"
+              onClick={() => setLogoutConfirmOpen(true)}
+              title={t('logout') || 'Sign Out'}
+              className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-slate-200 hover:border-red-300 hover:bg-red-50 transition-all cursor-pointer"
+            >
+              <Avatar className="h-full w-full">
+                <AvatarFallback className="bg-transparent text-slate-800 font-semibold group-hover:hidden">
+                  {userFallback}
+                </AvatarFallback>
+              </Avatar>
+              <LogOut className="absolute hidden group-hover:block h-4 w-4 text-red-600 transition-all" />
+            </button>
+          ) : (
+            <>
+              <Avatar className="h-10 w-10 border border-slate-300 bg-slate-200">
+                <AvatarFallback className="bg-slate-200 text-slate-800 font-semibold">
+                  {userFallback}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex items-center justify-between flex-1 min-w-0">
+                <div className="flex flex-col items-start min-w-0">
+                  <p className="whitespace-nowrap text-sm font-semibold leading-5 text-slate-900 truncate max-w-[120px]">
+                    {userName}
+                  </p>
+                  <p className="whitespace-nowrap text-[10px] font-normal leading-[15px] tracking-[0.5px] text-slate-500 uppercase">
+                    {userRole}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLogoutConfirmOpen(true)}
+                  aria-label="Sign out"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600 transition-all cursor-pointer ml-auto shrink-0 flex items-center justify-center"
+                >
+                  <LogOut className="h-4.5 w-4.5" />
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Settings Modal */}
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      {/* Sign Out Confirmation Modal */}
+      <Modal
+        title={t('confirmLogoutTitle') || 'Confirm Sign Out'}
+        open={logoutConfirmOpen}
+        onOk={async () => {
+          setLogoutConfirmOpen(false);
+          await logout();
+        }}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        okText={t('logoutYes') || 'Sign Out'}
+        cancelText={t('logoutNo') || 'Cancel'}
+        okButtonProps={{ danger: true, style: { borderRadius: '8px', fontWeight: 'bold' } }}
+        cancelButtonProps={{ style: { borderRadius: '8px' } }}
+      >
+        <p className="py-4 text-slate-600 text-sm">
+          {t('confirmLogoutMessage') || 'Are you sure you want to sign out of the system?'}
+        </p>
+      </Modal>
     </aside>
   );
 }

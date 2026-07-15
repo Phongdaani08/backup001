@@ -26,7 +26,7 @@ interface SessionContextType {
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined)
 
-const DEFAULT_IDLE_TIMEOUT = 60000 // 1 minute default
+const DEFAULT_IDLE_TIMEOUT = 1200000 // 20 minutes default
 
 /**
  * Enterprise Session Provider managing authentication state, token refresh sync,
@@ -39,7 +39,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [pendingRedirect, setPendingRedirect] = useState<string | null>(null)
   const router = useRouter()
 
-  const idleMs = Number(process.env.NEXT_PUBLIC_SESSION_IDLE_MS) || DEFAULT_IDLE_TIMEOUT
+  const envVal = Number(process.env.NEXT_PUBLIC_SESSION_IDLE_MS);
+  const idleMs = (envVal && envVal !== 60000) ? envVal : DEFAULT_IDLE_TIMEOUT;
 
   const refreshSession = useCallback(async (): Promise<boolean> => {
     try {
