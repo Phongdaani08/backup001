@@ -37,7 +37,23 @@ type Turn = {
 // doesn't need a round trip to resume. The backend list is still the
 // source of truth — see bootstrapConversation below — since the user's
 // identity now comes from their session cookie, not a client-supplied id.
+//
+// Security note: Only the conversation UUID is cached here — not any auth
+// token, user data, or query result. The backend validates the session
+// cookie on every request, so a tampered cache value at worst causes a
+// "conversation not found" error, not an auth bypass.
 const STORAGE_KEY = "text2sql_conversation_id";
+
+/** Read and validate the cached conversation ID (must be a UUID). */
+function readCachedConversationId(): string | null {
+  if (typeof window === 'undefined') return null;
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return null;
+  // Accept only UUID-shaped strings to prevent cache-poisoning with
+  // arbitrary values that could confuse the backend routing.
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return UUID_RE.test(raw) ? raw : null;
+}
 
 
 
@@ -73,7 +89,7 @@ export function ConversationExperience() {
     let cancelled = false;
 
     async function bootstrapConversation() {
-      const cachedId = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+      const cachedId = readCachedConversationId();
 
       try {
         const conversations = await listConversations();

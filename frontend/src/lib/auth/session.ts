@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server'
 
-// Helper to decode base64url
+// ---------------------------------------------------------------------------
+// JWT Decode-Only Helpers
+// NOTE: Signature verification is intentionally NOT done here.
+// The Rust backend is the single source of truth for JWT validation.
+// Frontend only decodes the payload to read user identity for UI rendering
+// and BFF header injection. Every protected API call is re-verified by
+// the backend via the Authorization: Bearer header.
+// ---------------------------------------------------------------------------
+
 function base64urlDecode(str: string): string {
   let base64 = str.replace(/-/g, '+').replace(/_/g, '/')
   while (base64.length % 4) {
@@ -14,79 +22,55 @@ function base64urlDecode(str: string): string {
   return new TextDecoder().decode(bytes)
 }
 
-// HMAC-SHA256 verification via Web Crypto API (Edge Runtime safe)
-async function verifyJwt(token: string): Promise<any | null> {
+/**
+ * Decode a JWT payload without verifying the signature.
+ * Verification is handled exclusively by the Rust backend.
+ */
+function decodeJwtPayload(token: string): any | null {
   try {
     const parts = token.split('.')
     if (parts.length !== 3) return null
 
-    const [header, payload, signature] = parts
-    const message = `${header}.${payload}`
+    const payload = parts[1]
+    const decoded = JSON.parse(base64urlDecode(payload))
 
-    const secret = process.env.SESSION_SECRET || 'default-session-secret-must-be-32-chars-long'
-    const encoder = new TextEncoder()
-    const secretKey = await crypto.subtle.importKey(
-      'raw',
-      encoder.encode(secret),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['verify']
-    )
-
-    let base64Sig = signature.replace(/-/g, '+').replace(/_/g, '/')
-    while (base64Sig.length % 4) {
-      base64Sig += '='
-    }
-    const sigBytes = new Uint8Array(
-      atob(base64Sig)
-        .split('')
-        .map((c) => c.charCodeAt(0))
-    )
-
-    const isValid = await crypto.subtle.verify(
-      'HMAC',
-      secretKey,
-      sigBytes,
-      encoder.encode(message)
-    )
-
-    if (!isValid) return null
-
-    const decodedPayload = JSON.parse(base64urlDecode(payload))
-
+    // Reject obviously expired tokens client-side to avoid unnecessary
+    // round trips — the backend will also reject them authoritatively.
     const nowSecs = Math.floor(Date.now() / 1000)
-    if (decodedPayload.exp < nowSecs) {
-      return null // Expired
+    if (typeof decoded.exp === 'number' && decoded.exp < nowSecs) {
+      return null
     }
 
     return {
       user: {
-        id: decodedPayload.sub,
-        email: decodedPayload.email,
-        name: decodedPayload.name,
-        roles: decodedPayload.roles,
-        permissions: decodedPayload.permissions
+        id: decoded.sub,
+        email: decoded.email,
+        name: decoded.name,
+        roles: decoded.roles ?? [],
+        permissions: decoded.permissions ?? [],
       },
-      accessToken: decodedPayload.sid,
-      expiresAt: decodedPayload.exp * 1000
+      // `sid` is the opaque session token the backend issued;
+      // forwarded as Bearer token in every BFF → backend call.
+      accessToken: decoded.sid ?? token,
+      expiresAt: typeof decoded.exp === 'number' ? decoded.exp * 1000 : null,
     }
-  } catch (error) {
-    console.error('Failed to verify JWT locally:', error)
+  } catch {
     return null
   }
 }
 
 /**
- * Get the current session from request cookies by verifying the signed JWT.
+ * Read the current session from the request cookie.
+ * Decodes the JWT payload only — signature verification is the backend's job.
  */
 export async function getSession(request: Request): Promise<any | null> {
   const cookieHeader = request.headers.get('cookie') || ''
-  
+
   const match = cookieHeader.match(/genbi_session=([^;]+)/)
   if (!match) return null
 
   const jwt = decodeURIComponent(match[0].split('=')[1])
-  return await verifyJwt(jwt)
+  return decodeJwtPayload(jwt)
 }
 
 /**

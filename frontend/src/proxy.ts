@@ -42,6 +42,16 @@ function checkRateLimit(
   return true;
 }
 
+// Build the connect-src directive.
+// In development we allow the Rust backend directly for SSE streaming.
+// In production NEXT_PUBLIC_BACKEND_URL should be an https:// URL.
+function buildConnectSrc(): string {
+  const rustBackend = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:9080";
+  // Always include 'self' (BFF calls). Add the Rust backend only for SSE.
+  const origins = new Set(["'self'", rustBackend]);
+  return Array.from(origins).join(" ");
+}
+
 function addSecurityHeaders(response: NextResponse) {
   response.headers.set(
     "Content-Security-Policy",
@@ -51,7 +61,7 @@ function addSecurityHeaders(response: NextResponse) {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       "font-src 'self' data:",
-      "connect-src 'self' http://localhost:9080 https://localhost:9080",
+      `connect-src ${buildConnectSrc()}`,
       "frame-ancestors 'none'",
     ].join("; ")
   );

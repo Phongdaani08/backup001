@@ -45,6 +45,48 @@ interface HistoryItem {
   pinned: boolean;
 }
 
+// ---------------------------------------------------------------------------
+// Chat-history localStorage helpers
+// Security note: Only conversation titles and IDs are stored here — no SQL
+// results, no user data, no auth tokens. This is a UI convenience cache so
+// the sidebar can render instantly without a round trip. The backend is the
+// authoritative source; this cache is always validated/merged on load.
+// Max 50 items and 200 chars per title to prevent unbounded storage growth.
+// ---------------------------------------------------------------------------
+const CHAT_HISTORY_KEY = 'genbi_chat_history';
+const CHAT_HISTORY_MAX_ITEMS = 50;
+const CHAT_HISTORY_MAX_TITLE_LEN = 200;
+
+function sanitizeHistoryItem(item: any): HistoryItem | null {
+  if (!item || typeof item.id !== 'string' || typeof item.title !== 'string') return null;
+  return {
+    id: item.id.slice(0, 128),
+    title: item.title.slice(0, CHAT_HISTORY_MAX_TITLE_LEN),
+    pinned: Boolean(item.pinned),
+  };
+}
+
+function loadChatHistory(): HistoryItem[] | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(CHAT_HISTORY_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    return parsed
+      .map(sanitizeHistoryItem)
+      .filter((x): x is HistoryItem => x !== null)
+      .slice(0, CHAT_HISTORY_MAX_ITEMS);
+  } catch {
+    return null;
+  }
+}
+
+function saveChatHistory(items: HistoryItem[]): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(items.slice(0, CHAT_HISTORY_MAX_ITEMS)));
+}
+
 const INITIAL_MOCK_HISTORY: HistoryItem[] = [
   { id: "mock-1", title: "Monthly Revenue", pinned: false },
   { id: "mock-2", title: "Top Growth region", pinned: false },
@@ -287,35 +329,22 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
   const isAdmin = user?.roles?.includes('admin');
 
   React.useEffect(() => {
-    const saved = localStorage.getItem('genbi_chat_history');
+    const saved = loadChatHistory();
     if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          // Keep all initial mockup items
-          const merged = [...INITIAL_MOCK_HISTORY];
-          // Merge custom user sessions that do not duplicate default mock IDs or titles
-          parsed.forEach((item: any) => {
-            if (item && item.id && item.title) {
-              const isDefaultMock = INITIAL_MOCK_HISTORY.some(m => m.id === item.id || m.title.toLowerCase() === item.title.toLowerCase());
-              if (!isDefaultMock) {
-                merged.push(item);
-              }
-            }
-          });
-          setHistory(merged);
-          localStorage.setItem('genbi_chat_history', JSON.stringify(merged));
-        } else {
-          setHistory(INITIAL_MOCK_HISTORY);
-          localStorage.setItem('genbi_chat_history', JSON.stringify(INITIAL_MOCK_HISTORY));
-        }
-      } catch {
-        setHistory(INITIAL_MOCK_HISTORY);
-        localStorage.setItem('genbi_chat_history', JSON.stringify(INITIAL_MOCK_HISTORY));
-      }
+      // Keep all initial mockup items, then merge user sessions that don't
+      // duplicate default mock IDs or titles.
+      const merged = [...INITIAL_MOCK_HISTORY];
+      saved.forEach((item) => {
+        const isDefaultMock = INITIAL_MOCK_HISTORY.some(
+          (m) => m.id === item.id || m.title.toLowerCase() === item.title.toLowerCase()
+        );
+        if (!isDefaultMock) merged.push(item);
+      });
+      setHistory(merged);
+      saveChatHistory(merged);
     } else {
       setHistory(INITIAL_MOCK_HISTORY);
-      localStorage.setItem('genbi_chat_history', JSON.stringify(INITIAL_MOCK_HISTORY));
+      saveChatHistory(INITIAL_MOCK_HISTORY);
     }
   }, []);
 
@@ -332,11 +361,11 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
           }
           const newItem: HistoryItem = {
             id: newSessionId,
-            title: title,
+            title: title.slice(0, CHAT_HISTORY_MAX_TITLE_LEN),
             pinned: false
           };
           const updated = [newItem, ...prev];
-          localStorage.setItem('genbi_chat_history', JSON.stringify(updated));
+          saveChatHistory(updated);
           return updated;
         });
       }
@@ -353,7 +382,7 @@ export default function Sidebar({ collapsed, onCollapse, currentPath }: SidebarP
 
   const saveHistory = (newList: HistoryItem[]) => {
     setHistory(newList);
-    localStorage.setItem('genbi_chat_history', JSON.stringify(newList));
+    saveChatHistory(newList);
   };
 
   const handleSelectSession = (item: HistoryItem) => {

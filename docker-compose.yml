@@ -99,9 +99,11 @@ services:
       NEXT_PUBLIC_SESSION_IDLE_MS: ${NEXT_PUBLIC_SESSION_IDLE_MS:-60000}
       AUTH_DEMO_EMAIL: ${AUTH_DEMO_EMAIL:-admin@company.com}
       AUTH_DEMO_PASSWORD: ${AUTH_DEMO_PASSWORD:-command-center}
-      # Points at a "Core Backend" that isn't part of this repo/compose file
-      # yet — the /api/[...path] BFF proxy route will fail until a real
-      # service is reachable here.
+      # Server-side URL used by the Next.js BFF proxy to reach the Rust backend.
+      # Uses the internal Docker network name so it never leaves the container network.
+      RUST_BACKEND_URL: ${RUST_BACKEND_URL:-http://backend:9080}
+      # Keep FASTAPI_CORE_URL as a fallback alias so any remaining references
+      # still resolve correctly during the migration period.
       FASTAPI_CORE_URL: ${FASTAPI_CORE_URL:-http://backend:9080}
     ports:
       - "3000:3000"

@@ -25,8 +25,13 @@ import {
 // Constants
 // ---------------------------------------------------------------------------
 
+// Route all BFF → backend traffic to the Rust API.
+// RUST_BACKEND_URL is a server-side-only env var (no NEXT_PUBLIC_ prefix)
+// so it is never exposed to the browser.
 const CORE_API_BASE_URL =
-  process.env.FASTAPI_CORE_URL ?? 'http://localhost:8000'
+  process.env.RUST_BACKEND_URL ??
+  process.env.FASTAPI_CORE_URL ??
+  'http://localhost:9080'
 
 const DEFAULT_TIMEOUT_MS = 30_000
 const STREAM_TIMEOUT_MS = 120_000

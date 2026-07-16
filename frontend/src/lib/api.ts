@@ -1,13 +1,28 @@
 import type { AgentStep, Conversation, ConversationSummary, ToolProgress } from "./types";
 
-// The browser talks to the Rust backend directly rather than through Next's
-// `/backend` rewrite. That rewrite is convenient for normal request/response
-// calls, but proxying a long-lived SSE stream through Next's dev/prod server
-// adds a hop that can buffer or chunk oddly depending on version/runtime —
-// not worth the risk for something that's supposed to render token-by-token.
-// Set NEXT_PUBLIC_BACKEND_URL in frontend/.env; it's inlined at build time
-// and safe to expose since it's just the API's public address.
-const BASE = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:9080";
+// ---------------------------------------------------------------------------
+// Routing strategy
+//
+// Non-streaming calls (createConversation, listConversations, etc.) go through
+// the Next.js BFF at /api/... so the browser never needs a direct route to the
+// Rust backend and the session cookie is validated server-side on every hop.
+//
+// The SSE streaming call (sendMessageStreaming) is the one deliberate exception:
+// proxying a long-lived event-stream through Next.js adds a buffering hop that
+// breaks token-by-token rendering. It therefore calls the Rust backend directly
+// using `credentials: "include"` so the HttpOnly session cookie is forwarded
+// automatically — the backend still validates the session on every request.
+//
+// NEXT_PUBLIC_BACKEND_URL is only used for the SSE path. It is safe to expose
+// as a build-time public env var because it is just the API's public address,
+// not a secret.
+// ---------------------------------------------------------------------------
+
+/** BFF base — all non-streaming calls go here (relative, same origin). */
+const BFF_BASE = "/api";
+
+/** Direct Rust backend URL — SSE streaming only. */
+const RUST_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:9080";
 
 /**
  * Thrown for any non-2xx response. Carries the HTTP status so callers can
@@ -38,14 +53,16 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
  * the owner from the session cookie (see `CurrentUser` on the Rust side),
  * so every conversation is scoped to whoever is actually logged in rather
  * than whatever id the client claims.
+ *
+ * Routes through the Next.js BFF (/api/conversations) so the browser
+ * never needs a direct connection to the Rust backend for JSON calls.
  */
 export async function createConversation(
   activeDatabaseIds: string[],
   title?: string
 ): Promise<string> {
-  const res = await fetch(`${BASE}/api/conversations`, {
+  const res = await fetch(`${BFF_BASE}/conversations`, {
     method: "POST",
-    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ active_database_ids: activeDatabaseIds, title }),
   });
@@ -58,12 +75,10 @@ export async function createConversation(
 
 /**
  * Lists the current user's conversations, most recently updated first.
- * Backed by the new `GET /api/conversations` route.
+ * Routes through the Next.js BFF.
  */
 export async function listConversations(): Promise<ConversationSummary[]> {
-  const res = await fetch(`${BASE}/api/conversations`, {
-    credentials: "include",
-  });
+  const res = await fetch(`${BFF_BASE}/conversations`);
   if (!res.ok) {
     throw new ApiError(res.status, await errorMessage(res, `failed to list conversations: ${res.status}`));
   }
@@ -71,9 +86,7 @@ export async function listConversations(): Promise<ConversationSummary[]> {
 }
 
 export async function getConversation(id: string): Promise<Conversation> {
-  const res = await fetch(`${BASE}/api/conversations/${id}`, {
-    credentials: "include",
-  });
+  const res = await fetch(`${BFF_BASE}/conversations/${id}`);
   if (!res.ok) {
     throw new ApiError(res.status, await errorMessage(res, `failed to load conversation: ${res.status}`));
   }
@@ -85,9 +98,8 @@ export async function registerDatabase(
   kind: "postgres" | "mysql" | "sqlite",
   connectionString: string
 ): Promise<string> {
-  const res = await fetch(`${BASE}/api/databases`, {
+  const res = await fetch(`${BFF_BASE}/databases`, {
     method: "POST",
-    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, kind, connection_string: connectionString }),
   });
@@ -104,6 +116,15 @@ export async function registerDatabase(
  * events (one chunk of the streamed final answer), plus a closing `done`.
  * Resolves once the stream closes.
  */
+/**
+ * Sends a message and consumes the multiplexed SSE stream.
+ *
+ * This is the one deliberate exception to the BFF-only rule: SSE streams
+ * are sent directly to the Rust backend (RUST_BASE) to avoid the buffering
+ * hop that Next.js introduces for streaming responses. The HttpOnly session
+ * cookie is forwarded automatically via `credentials: "include"` and the
+ * backend validates it on every request.
+ */
 export async function sendMessageStreaming(
   conversationId: string,
   content: string,
@@ -116,7 +137,7 @@ export async function sendMessageStreaming(
   },
   signal?: AbortSignal
 ): Promise<void> {
-  const res = await fetch(`${BASE}/api/conversations/${conversationId}/messages`, {
+  const res = await fetch(`${RUST_BASE}/api/conversations/${conversationId}/messages`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },

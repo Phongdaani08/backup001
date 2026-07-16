@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server'
 
-const BACKEND_URL = process.env.FASTAPI_CORE_URL ?? 'http://localhost:8000'
+const BACKEND_URL =
+  process.env.RUST_BACKEND_URL ??
+  process.env.FASTAPI_CORE_URL ??
+  'http://localhost:9080'
 
 export async function POST(request: Request) {
   try {

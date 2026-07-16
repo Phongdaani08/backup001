@@ -13,15 +13,32 @@ interface UseLoginFormOptions {
 
 const EMPTY_CREDENTIALS: Credentials = { email: '', password: '' }
 
+// ---------------------------------------------------------------------------
+// Remember-Me storage key
+// Security note: Only the user's email address is persisted here — never a
+// password, token, or any credential that could grant access. The sole
+// purpose is to pre-fill the email field on the next visit as a UX
+// convenience. Auth tokens are stored exclusively in HttpOnly cookies set
+// by the Rust backend and are never accessible to JavaScript.
+// ---------------------------------------------------------------------------
+const REMEMBER_ME_KEY = 'genbi_remember_email'
+
+/** Read the remembered email, validating it looks like an email address. */
+function readRememberedEmail(): string {
+  if (typeof window === 'undefined') return ''
+  const raw = localStorage.getItem(REMEMBER_ME_KEY) ?? ''
+  // Basic sanity check — reject anything that doesn't look like an email
+  // so a tampered localStorage value can't pre-fill arbitrary strings.
+  return raw.includes('@') && raw.length < 256 ? raw : ''
+}
+
 /**
  * Encapsulates all sign-in form state and side effects.
  * Components consume this hook and stay purely presentational.
  */
 export function useLoginForm({ onSuccess }: UseLoginFormOptions = {}) {
   const [credentials, setCredentials] = useState<Credentials>(() => {
-    if (typeof window === 'undefined') return EMPTY_CREDENTIALS
-
-    const savedEmail = localStorage.getItem('genbi_email')
+    const savedEmail = readRememberedEmail()
     return savedEmail ? { ...EMPTY_CREDENTIALS, email: savedEmail } : EMPTY_CREDENTIALS
   })
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -29,7 +46,7 @@ export function useLoginForm({ onSuccess }: UseLoginFormOptions = {}) {
   const [status, setStatus] = useState<Status>('idle')
   const [rememberMe, setRememberMe] = useState(() => {
     if (typeof window === 'undefined') return false
-    return Boolean(localStorage.getItem('genbi_email'))
+    return Boolean(readRememberedEmail())
   })
 
   const setField = useCallback(
@@ -61,9 +78,9 @@ export function useLoginForm({ onSuccess }: UseLoginFormOptions = {}) {
 
     if (result.ok) {
       if (rememberMe) {
-        localStorage.setItem('genbi_email', credentials.email)
+        localStorage.setItem(REMEMBER_ME_KEY, credentials.email)
       } else {
-        localStorage.removeItem('genbi_email')
+        localStorage.removeItem(REMEMBER_ME_KEY)
       }
       setStatus('success')
       onSuccess?.()

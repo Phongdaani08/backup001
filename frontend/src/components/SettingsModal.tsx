@@ -117,7 +117,7 @@ function GeneralPanel({ t }: { t: ReturnType<typeof useTranslations<'settings'>>
 
       <div className={styles.formGroup}>
         <FieldLabel>{g('apiKeyLabel')}</FieldLabel>
-        <Input.Password placeholder={g('apiKeyPlaceholder')} defaultValue="secretapikey123" />
+        <Input.Password placeholder={g('apiKeyPlaceholder')} />
         <HelpText>{g('apiKeyHelp')}</HelpText>
       </div>
 

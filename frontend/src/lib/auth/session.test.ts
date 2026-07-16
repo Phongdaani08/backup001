@@ -1,9 +1,27 @@
+/**
+ * Unit tests for frontend/src/lib/auth/session.ts
+ *
+ * Architecture note (decode-only):
+ * The frontend no longer verifies JWT signatures. Signature verification is
+ * the exclusive responsibility of the Rust backend. The frontend only decodes
+ * the payload to read user identity for UI rendering and BFF header injection.
+ *
+ * These tests therefore verify:
+ *   1. A well-formed JWT with a future exp is decoded correctly.
+ *   2. An expired JWT (exp in the past) returns null.
+ *   3. A malformed / non-JWT cookie returns null.
+ *   4. A missing cookie returns null.
+ *   5. A JWT signed with a different secret is still decoded (signature is
+ *      intentionally NOT checked here — the backend will reject it).
+ */
+
 import assert from 'assert'
 import { getSession } from './session'
 
-const SECRET = process.env.SESSION_SECRET || 'default-session-secret-must-be-32-chars-long'
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
 
-// Helper to construct a request-like object
 function makeRequest(cookies: string) {
   return {
     headers: {
@@ -15,93 +33,105 @@ function makeRequest(cookies: string) {
   } as unknown as Request
 }
 
-// Helper to sign JWT in Web Crypto for tests
-async function signJwtForTest(payload: any, secret: string): Promise<string> {
-  const encoder = new TextEncoder()
-  const header = { alg: 'HS256', typ: 'JWT' }
-  
-  const b64url = (json: any) =>
-    btoa(JSON.stringify(json))
+/** Build a JWT with an arbitrary (possibly fake) signature — signature is not
+ *  checked by the frontend, so any base64url string works for tests. */
+function buildJwt(payload: Record<string, unknown>): string {
+  const b64url = (obj: unknown) =>
+    btoa(JSON.stringify(obj))
       .replace(/=/g, '')
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
 
-  const headerB64 = b64url(header)
-  const payloadB64 = b64url(payload)
-  const message = `${headerB64}.${payloadB64}`
-
-  const secretKey = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  )
-
-  const signature = await crypto.subtle.sign(
-    'HMAC',
-    secretKey,
-    encoder.encode(message)
-  )
-
-  const sigB64 = btoa(String.fromCharCode(...new Uint8Array(signature)))
-    .replace(/=/g, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-
-  return `${message}.${sigB64}`
+  const header = b64url({ alg: 'HS256', typ: 'JWT' })
+  const body   = b64url(payload)
+  const fakeSig = 'fakesignature'   // frontend does not verify this
+  return `${header}.${body}.${fakeSig}`
 }
 
+// ---------------------------------------------------------------------------
+// Test runner
+// ---------------------------------------------------------------------------
+
 async function runTests() {
-  console.log('--- STARTING JWT SESSION UNIT TESTS ---')
+  console.log('--- STARTING JWT SESSION UNIT TESTS (decode-only) ---')
 
   try {
-    const originalUser = {
+    const basePayload = {
       sub: 'user-uuid-1234',
       email: 'test@company.com',
       name: 'Test User',
       roles: ['user'],
       permissions: ['chat:read'],
       sid: 'session-uuid-5678',
-      exp: Math.floor(Date.now() / 1000) + 120 // valid for 2 minutes
+      exp: Math.floor(Date.now() / 1000) + 120, // valid for 2 minutes
     }
 
-    // Test Case 1: Valid JWT token verification
-    console.log('Test 1: Verification of a valid signed JWT session cookie...')
-    const jwt = await signJwtForTest(originalUser, SECRET)
-    const req = makeRequest(`genbi_session=${jwt}`)
-    const session = await getSession(req)
+    // ------------------------------------------------------------------
+    // Test 1: Valid JWT — payload decoded correctly
+    // ------------------------------------------------------------------
+    console.log('Test 1: Valid JWT is decoded and session fields are populated...')
+    const jwt = buildJwt(basePayload)
+    const session = await getSession(makeRequest(`genbi_session=${jwt}`))
 
-    assert.ok(session, 'Session should be valid')
-    assert.strictEqual(session.user.id, originalUser.sub, 'User ID should match sub claim')
-    assert.strictEqual(session.user.email, originalUser.email, 'User email should match')
-    assert.strictEqual(session.accessToken, originalUser.sid, 'Access token should match session ID (sid)')
+    assert.ok(session, 'Session should not be null for a valid JWT')
+    assert.strictEqual(session.user.id,    basePayload.sub,   'user.id should equal sub claim')
+    assert.strictEqual(session.user.email, basePayload.email, 'user.email should match')
+    assert.strictEqual(session.accessToken, basePayload.sid,  'accessToken should equal sid claim')
+    assert.ok(session.expiresAt > Date.now(), 'expiresAt should be in the future')
     console.log('✓ Test 1 passed')
 
-    // Test Case 2: Verification of expired JWT token
-    console.log('Test 2: Verification of an expired JWT session cookie...')
-    const expiredUser = {
-      ...originalUser,
-      exp: Math.floor(Date.now() / 1000) - 10 // expired 10 seconds ago
-    }
-    const expiredJwt = await signJwtForTest(expiredUser, SECRET)
-    const reqExpired = makeRequest(`genbi_session=${expiredJwt}`)
-    const sessionExpired = await getSession(reqExpired)
+    // ------------------------------------------------------------------
+    // Test 2: Expired JWT — returns null
+    // ------------------------------------------------------------------
+    console.log('Test 2: Expired JWT returns null...')
+    const expiredJwt = buildJwt({ ...basePayload, exp: Math.floor(Date.now() / 1000) - 10 })
+    const sessionExpired = await getSession(makeRequest(`genbi_session=${expiredJwt}`))
 
-    assert.strictEqual(sessionExpired, null, 'Expired session should return null')
+    assert.strictEqual(sessionExpired, null, 'Expired JWT should return null')
     console.log('✓ Test 2 passed')
 
-    // Test Case 3: Verification of JWT token with invalid signature
-    console.log('Test 3: Verification of a JWT with an invalid signature...')
-    const badJwt = await signJwtForTest(originalUser, 'completely-different-wrong-secret-key-xyz')
-    const reqBad = makeRequest(`genbi_session=${badJwt}`)
-    const sessionBad = await getSession(reqBad)
+    // ------------------------------------------------------------------
+    // Test 3: JWT signed with a different secret — still decoded
+    // (signature verification is the backend's job, not the frontend's)
+    // ------------------------------------------------------------------
+    console.log('Test 3: JWT with a different signature is decoded (not rejected by frontend)...')
+    const differentSigJwt = buildJwt(basePayload) // fake sig already
+    const sessionDiffSig = await getSession(makeRequest(`genbi_session=${differentSigJwt}`))
 
-    assert.strictEqual(sessionBad, null, 'Session with wrong signature should be rejected and return null')
+    assert.ok(sessionDiffSig, 'Frontend should decode JWT regardless of signature — backend will verify')
+    assert.strictEqual(sessionDiffSig.user.email, basePayload.email, 'Payload should still be readable')
     console.log('✓ Test 3 passed')
 
+    // ------------------------------------------------------------------
+    // Test 4: Malformed cookie (not a JWT) — returns null
+    // ------------------------------------------------------------------
+    console.log('Test 4: Malformed cookie returns null...')
+    const sessionMalformed = await getSession(makeRequest('genbi_session=not-a-jwt'))
+    assert.strictEqual(sessionMalformed, null, 'Malformed cookie should return null')
+    console.log('✓ Test 4 passed')
+
+    // ------------------------------------------------------------------
+    // Test 5: Missing cookie — returns null
+    // ------------------------------------------------------------------
+    console.log('Test 5: Missing cookie returns null...')
+    const sessionMissing = await getSession(makeRequest('other_cookie=value'))
+    assert.strictEqual(sessionMissing, null, 'Missing genbi_session cookie should return null')
+    console.log('✓ Test 5 passed')
+
+    // ------------------------------------------------------------------
+    // Test 6: JWT with missing optional fields — defaults applied
+    // ------------------------------------------------------------------
+    console.log('Test 6: JWT with missing roles/permissions uses empty-array defaults...')
+    const minimalJwt = buildJwt({ sub: 'u1', email: 'a@b.com', sid: 'tok', exp: Math.floor(Date.now() / 1000) + 60 })
+    const sessionMinimal = await getSession(makeRequest(`genbi_session=${minimalJwt}`))
+
+    assert.ok(sessionMinimal, 'Minimal JWT should produce a session')
+    assert.deepStrictEqual(sessionMinimal.user.roles,       [], 'Missing roles should default to []')
+    assert.deepStrictEqual(sessionMinimal.user.permissions, [], 'Missing permissions should default to []')
+    console.log('✓ Test 6 passed')
+
     console.log('==================================================')
-    console.log('SUCCESS: ALL JWT SESSION HANDLING UNIT TESTS PASSED!')
+    console.log('SUCCESS: ALL JWT SESSION UNIT TESTS PASSED!')
     console.log('==================================================')
     process.exit(0)
   } catch (err: any) {
